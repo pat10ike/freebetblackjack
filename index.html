@@ -1,0 +1,2052 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free Bet Blackjack</title>
+<meta name="description" content="Multiplayer Free Bet Blackjack with free doubles, free splits, push on dealer 22 and the Pot of Gold side bet. Play with friends in different places.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%23d9a441' stroke='%238a6417' stroke-width='4'/%3E%3Ctext x='32' y='43' font-size='32' font-family='Georgia,serif' font-weight='700' text-anchor='middle' fill='%236b4a0e'%3E$%3C/text%3E%3C/svg%3E">
+<style>
+:root {
+  --felt: #0e4d3f; --felt-deep: #08332a; --felt-rim: #052019;
+  --brass: #d9a441; --brass-hi: #f3d98a; --brass-lo: #8a6417;
+  --ivory: #fbf7ec; --ink: #0b1512; --panel: #10231d; --panel-2: #163128;
+  --text: #ecf2ed; --muted: #9db8ac; --line: rgba(236, 242, 237, .14);
+  --red: #b3261e; --win: #8be0a4; --lose: #ff9d93;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  background: #061c16 radial-gradient(90% 70% at 50% -10%, #0d3a2f 0%, #061c16 70%) fixed;
+  color: var(--text); font: 15px/1.45 var(--sans);
+}
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: .45; }
+:focus-visible { outline: 3px solid var(--brass-hi); outline-offset: 2px; }
+.hidden { display: none !important; }
+.skip { position: absolute; left: -999px; top: 8px; background: var(--ivory); color: var(--ink); padding: 8px 12px; border-radius: 6px; z-index: 50; }
+.skip:focus { left: 8px; }
+
+/* ---- shared controls ---------------------------------------------------- */
+.btn {
+  border: 1px solid var(--line); background: var(--panel-2); border-radius: 10px;
+  padding: 9px 14px; min-height: 40px; transition: background .12s, transform .06s;
+}
+.btn:hover:not(:disabled) { background: #1d4034; }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn.primary { background: linear-gradient(180deg, var(--brass-hi), var(--brass)); color: #2a1d05; border-color: var(--brass-lo); font-weight: 700; }
+.btn.primary:hover:not(:disabled) { background: linear-gradient(180deg, #fbe7a8, #e3b24f); }
+.btn.quiet { background: transparent; }
+.btn.small { min-height: 32px; padding: 4px 10px; font-size: 13px; }
+.field { display: grid; gap: 4px; }
+.field > span { color: var(--muted); font-size: 13px; }
+.field input, .field select, .num {
+  background: #0a1814; border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; min-height: 40px; width: 100%;
+}
+.num { width: 6.5em; text-align: right; font-variant-numeric: tabular-nums; }
+.check { display: flex; gap: 8px; align-items: center; color: var(--text); }
+.check input { width: 18px; height: 18px; accent-color: var(--brass); }
+.error { color: var(--lose); min-height: 1.4em; margin: 8px 0 0; }
+
+/* ---- landing -------------------------------------------------------------- */
+.landing-inner { max-width: 980px; margin: 0 auto; padding: 48px 20px 56px; }
+.brand { font-family: var(--serif); font-weight: 700; font-style: italic; color: var(--brass-hi); letter-spacing: .01em; margin: 0; line-height: 1.05; }
+.landing-inner .brand { font-size: clamp(40px, 7vw, 76px); display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.stack-coins { display: inline-flex; }
+.stack-coins .coin { position: static; --s: 1.7; margin-left: -14px; transform: rotate(var(--r)); }
+.stack-coins .coin:first-child { margin-left: 0; }
+.lede { font-family: var(--serif); font-size: clamp(18px, 2.4vw, 22px); max-width: 38em; color: #d8e6dd; margin: 14px 0 28px; line-height: 1.5; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 20px; display: grid; gap: 14px; align-content: start; }
+.panel h2 { font-family: var(--serif); font-size: 24px; margin: 0; color: var(--ivory); }
+.panel .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.seg { display: grid; gap: 8px; }
+.practice { margin-top: 18px; color: var(--muted); }
+.rules { margin-top: 22px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 4px 18px; }
+.rules summary { cursor: pointer; padding: 12px 0; font-weight: 600; }
+.rules ul { margin: 0 0 14px; padding-left: 1.2em; color: #d3e2d9; }
+.rules li { margin: 6px 0; }
+.fine { color: var(--muted); font-size: 13px; margin-top: 18px; max-width: 46em; }
+
+/* ---- game frame ------------------------------------------------------------ */
+.bar { display: flex; align-items: center; gap: 14px; padding: 10px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; background: rgba(0, 0, 0, .22); }
+.bar .brand { font-size: 22px; }
+.invite { display: flex; gap: 10px; align-items: center; margin-left: auto; }
+.code { font-family: var(--serif); font-size: 22px; font-weight: 700; color: var(--ivory); letter-spacing: .12em; background: #0a1814; border: 1px dashed var(--brass-lo); border-radius: 8px; padding: 2px 12px; }
+.net { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--win); box-shadow: 0 0 0 3px rgba(139, 224, 164, .2); }
+.dot.warn { background: var(--brass); box-shadow: 0 0 0 3px rgba(217, 164, 65, .2); }
+.dot.bad { background: var(--lose); box-shadow: 0 0 0 3px rgba(255, 157, 147, .2); }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 16px; padding: 16px; max-width: 1700px; margin: 0 auto; align-items: start; }
+.banner { display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; background: #3a1f1b; border: 1px solid #7b3a31; color: #ffd9d3; padding: 10px 16px; }
+
+/* ---- felt ------------------------------------------------------------------ */
+.felt {
+  position: relative; border-radius: 26px; padding: 18px 16px 20px;
+  background: radial-gradient(120% 95% at 50% 0%, #17705b 0%, var(--felt) 46%, var(--felt-deep) 100%);
+  border: 10px solid #2a1a0f; box-shadow: inset 0 0 0 2px #5b3b20, inset 0 12px 50px rgba(0, 0, 0, .45), 0 18px 40px rgba(0, 0, 0, .45);
+  min-height: 420px;
+}
+.arc { display: block; width: min(78%, 780px); height: auto; margin: 2px auto 0; pointer-events: none; opacity: .6; }
+.arc text { fill: var(--brass); font-family: var(--serif); font-style: italic; font-size: 34px; }
+.dealer-zone { position: relative; display: grid; justify-items: center; gap: 8px; min-height: calc(150px * var(--s, 1)); }
+.dealer-name { font-family: var(--serif); font-style: italic; color: var(--brass-hi); font-size: 20px; }
+.dealer-total { font-variant-numeric: tabular-nums; color: var(--ivory); min-height: 1.4em; }
+.seats { position: relative; display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 6px; }
+.seat {
+  flex: 1 1 210px; min-width: 0; border-radius: 16px; padding: 10px 10px 12px;
+  background: rgba(3, 20, 15, .34); border: 2px solid transparent; display: grid; gap: 6px; align-content: start;
+}
+.seat.you { border-color: rgba(243, 217, 138, .55); }
+.seat.turn { border-color: var(--brass-hi); box-shadow: 0 0 0 4px rgba(243, 217, 138, .18), 0 0 30px rgba(243, 217, 138, .22); }
+.seat.empty { background: transparent; border: 2px dashed rgba(236, 242, 237, .22); color: var(--muted); place-content: center; text-align: center; min-height: 150px; }
+.seat.out { opacity: .62; }
+.seat-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.seat-name { font-family: var(--serif); font-size: 20px; font-weight: 700; color: var(--ivory); overflow-wrap: anywhere; }
+.tag { font-size: 12px; border-radius: 999px; padding: 1px 9px; background: rgba(236, 242, 237, .12); color: var(--text); }
+.tag.you { background: var(--brass); color: #2a1d05; font-weight: 700; }
+.tag.ready { background: rgba(139, 224, 164, .2); color: var(--win); }
+.tag.off { background: rgba(255, 157, 147, .18); color: var(--lose); }
+.bank { font-variant-numeric: tabular-nums; color: #d8ebe0; }
+.pos { color: var(--win); font-weight: 700; }
+.neg { color: var(--lose); font-weight: 700; }
+.pogline { font-size: 13px; color: #cfe3d8; }
+.hands { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; justify-content: center; padding-top: 6px; }
+.hand { display: grid; gap: 3px; justify-items: center; padding-bottom: 4px; position: relative; border-radius: 12px; }
+.hand.active { outline: 3px solid var(--brass-hi); outline-offset: 6px; }
+.cards { position: relative; display: flex; padding-bottom: calc(6px * var(--s, 1)); }
+.hv { font-weight: 700; font-variant-numeric: tabular-nums; font-size: 17px; color: var(--ivory); }
+.hi { font-size: 12px; color: #bcd5c9; text-align: center; }
+.freetag { font-size: 12px; color: var(--brass-hi); font-weight: 700; }
+.out-r { font-weight: 700; font-size: 14px; }
+.waitmsg { color: var(--muted); font-style: italic; padding: 26px 4px; text-align: center; }
+
+/* ---- cards and coins --------------------------------------------------------- */
+.card {
+  width: calc(72px * var(--s, 1)); height: calc(104px * var(--s, 1)); flex: none; position: relative;
+  border-radius: calc(7px * var(--s, 1)); font-family: var(--serif); font-size: calc(15px * var(--s, 1));
+  background: linear-gradient(160deg, #fffdf6, #efe7d3); color: #15110d;
+  box-shadow: 0 calc(2px * var(--s, 1)) calc(7px * var(--s, 1)) rgba(0, 0, 0, .5), inset 0 0 0 1px rgba(0, 0, 0, .16);
+}
+.card.red { color: var(--red); }
+.card .cor { position: absolute; display: grid; justify-items: center; line-height: 1; font-weight: 700; }
+.card .cor.tl { left: .38em; top: .3em; }
+.card .cor.br { right: .38em; bottom: .3em; transform: rotate(180deg); }
+.card .cor i { font-style: normal; font-size: .82em; }
+.card .pip { position: absolute; inset: 0; display: grid; place-items: center; font-size: 2.5em; }
+.cards .card + .card { margin-left: calc(-44px * var(--s, 1)); }
+.cards.many .card + .card { margin-left: calc(-54px * var(--s, 1)); }
+.card.back {
+  background: repeating-linear-gradient(45deg, #1d3f73 0 4px, #28528f 4px 8px);
+  box-shadow: 0 calc(2px * var(--s, 1)) calc(7px * var(--s, 1)) rgba(0, 0, 0, .5), inset 0 0 0 calc(3px * var(--s, 1)) #fbf7ec;
+}
+.card.fresh { animation: deal .28s ease-out both; }
+@keyframes deal { from { transform: translateY(-16px) scale(.94); opacity: 0; } }
+.coin {
+  position: absolute; z-index: 4; display: grid; place-items: center; border-radius: 50%;
+  width: calc(27px * var(--s, 1)); height: calc(27px * var(--s, 1));
+  left: calc((3px + var(--i, 0) * 22px) * var(--s, 1)); bottom: calc(-4px * var(--s, 1));
+  background: radial-gradient(circle at 34% 28%, #fff4c4 0 10%, var(--brass-hi) 28%, var(--brass) 62%, var(--brass-lo) 100%);
+  box-shadow: 0 calc(2px * var(--s, 1)) 0 #6b4a0e, 0 calc(5px * var(--s, 1)) calc(7px * var(--s, 1)) rgba(0, 0, 0, .55), inset 0 0 0 calc(2px * var(--s, 1)) rgba(255, 255, 255, .38);
+  font: 700 calc(15px * var(--s, 1)) var(--serif); color: #6b4a0e;
+}
+.coin.fresh { animation: drop .32s cubic-bezier(.3, 1.4, .5, 1) both; }
+@keyframes drop { from { transform: translateY(-26px); opacity: 0; } }
+
+/* ---- controls ----------------------------------------------------------------- */
+.controls { margin-top: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; min-height: 96px; display: grid; align-content: center; gap: 10px; }
+.bet-row { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: end; }
+.bet-field { display: grid; gap: 4px; }
+.bet-field > span { color: var(--muted); font-size: 13px; }
+.chips { display: flex; gap: 4px; flex-wrap: wrap; }
+.chip { border: 1px solid var(--brass-lo); background: transparent; color: var(--brass-hi); border-radius: 999px; padding: 4px 10px; font-size: 13px; min-height: 32px; }
+.chip:hover:not(:disabled) { background: rgba(217, 164, 65, .16); }
+.bet-actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.bet-actions .big { min-width: 180px; min-height: 56px; font-size: 20px; }
+.sum { color: #d8ebe0; }
+.status { color: var(--muted); min-height: 1.4em; }
+.act-row { display: flex; gap: 12px; flex-wrap: wrap; }
+.act-btn {
+  flex: 1 1 150px; min-height: 84px; font-family: var(--serif); font-size: 26px; font-weight: 700;
+  border-radius: 14px; border: 2px solid var(--line); background: var(--panel-2); line-height: 1.15;
+}
+.act-btn small { display: block; font: 13px var(--sans); color: var(--muted); font-weight: 400; margin-top: 2px; }
+.act-btn.free { background: linear-gradient(180deg, var(--brass-hi), var(--brass)); color: #2a1d05; border-color: var(--brass-lo); }
+.act-btn.free small { color: #5a3f0a; }
+.act-btn:hover:not(:disabled) { border-color: var(--brass-hi); }
+.insure-q { font-family: var(--serif); font-size: 20px; margin: 0; color: var(--ivory); }
+
+/* ---- side rail ------------------------------------------------------------------ */
+.rail { display: grid; gap: 14px; }
+.rail-sec { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; }
+.rail-sec h2 { font-family: var(--serif); font-size: 19px; margin: 0 0 8px; color: var(--ivory); }
+.pay { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; font-variant-numeric: tabular-nums; }
+.pay div { padding: 3px 8px; border-radius: 6px; }
+.pay .hit { background: linear-gradient(90deg, var(--brass-hi), var(--brass)); color: #2a1d05; font-weight: 700; }
+.markers { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+.plist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.plist li { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.plist .who { min-width: 0; overflow-wrap: anywhere; }
+.set-grid { display: grid; gap: 10px; }
+.set-grid .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.log { height: 230px; overflow-y: auto; font-size: 13px; display: grid; align-content: start; gap: 2px; padding-right: 4px; border: 1px solid var(--line); border-radius: 10px; padding: 8px; background: #0a1814; }
+.log p { margin: 0; color: #cfe0d6; overflow-wrap: anywhere; }
+.log .sys { color: var(--brass-hi); }
+.log .chat b { color: var(--ivory); }
+.chat-form { display: flex; gap: 8px; margin-top: 8px; }
+.chat-form input { flex: 1; min-width: 0; background: #0a1814; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+
+/* ---- toasts ------------------------------------------------------------------------ */
+#toasts { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); display: grid; gap: 8px; z-index: 60; width: min(92vw, 520px); }
+.toast { background: var(--ivory); color: var(--ink); border-radius: 10px; padding: 10px 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
+
+@media (max-width: 1040px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .two { grid-template-columns: 1fr; }
+  .invite { margin-left: 0; }
+}
+@media (max-width: 560px) {
+  .layout { padding: 10px; }
+  .felt { border-width: 6px; padding: 12px 8px; }
+  .act-btn { min-height: 72px; font-size: 22px; flex-basis: 44%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card.fresh, .coin.fresh { animation: none; }
+  .btn { transition: none; }
+}
+
+</style>
+</head>
+<body>
+<a class="skip" href="#controls">Skip to the controls</a>
+
+<section id="landing" aria-labelledby="landingTitle">
+  <div class="landing-inner">
+    <h1 class="brand" id="landingTitle">Free Bet Blackjack
+      <span class="stack-coins" aria-hidden="true">
+        <span class="coin" style="--r:-14deg">$</span><span class="coin" style="--r:6deg">$</span><span class="coin" style="--r:-4deg">$</span>
+      </span>
+    </h1>
+    <p class="lede">One table, friends in different places. One person hosts and shares a code. Everyone else opens the link and sits down. No account, nothing to install.</p>
+
+    <div class="two">
+      <form id="hostForm" class="panel" autocomplete="off">
+        <h2>Host a table</h2>
+        <label class="field"><span>Your name</span><input id="hostName" maxlength="16" required placeholder="Ada"></label>
+        <div class="row">
+          <label class="field"><span>Seats</span>
+            <select id="hostSeats"><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+          <label class="field"><span>Starting chips each</span><input id="hostBank" type="number" min="10" max="1000000" step="10" value="1000"></label>
+        </div>
+        <fieldset class="seg" style="border:0;padding:0;margin:0">
+          <legend class="sr" style="color:var(--muted);font-size:13px;padding:0">Betting</legend>
+          <label class="check"><input type="radio" name="betMode" value="same" checked> One bet for the whole table, set by you</label>
+          <label class="check"><input type="radio" name="betMode" value="own"> Everyone picks their own bet</label>
+        </fieldset>
+        <button class="btn primary" type="submit">Create table</button>
+      </form>
+
+      <form id="joinForm" class="panel" autocomplete="off">
+        <h2>Join a table</h2>
+        <label class="field"><span>Table code</span><input id="joinCode" maxlength="5" required placeholder="K7P2Q" style="text-transform:uppercase;letter-spacing:.2em"></label>
+        <label class="field"><span>Your name</span><input id="joinName" maxlength="16" required placeholder="Grace"></label>
+        <button class="btn primary" type="submit">Join table</button>
+        <p class="fine" style="margin:0">Got an invite link? Open it and your code is filled in.</p>
+      </form>
+    </div>
+
+    <p id="landingError" class="error" role="alert"></p>
+
+    <details class="rules">
+      <summary>How the rules differ from regular blackjack</summary>
+      <ul>
+        <li><b>Free doubles.</b> On a two-card hard 9, 10 or 11, the casino matches your bet. Win and you collect double. Lose and you lose only your original bet.</li>
+        <li><b>Free splits.</b> Any pair except tens splits for free, aces included. You can hit split aces and split again, up to four hands. Lose a free split hand and it costs nothing.</li>
+        <li><b>Dealer 22 pushes.</b> If the dealer ends on exactly 22, every hand still standing pushes. Busts still lose and blackjacks still pay 3:2.</li>
+        <li><b>Insurance.</b> Offered when the dealer shows an ace, before the dealer checks for blackjack. Costs half your bet and pays 2:1.</li>
+        <li><b>Pot of Gold (optional side bet).</b> Pays by how many free bets you used in the round, whether or not you win. It loses to a dealer blackjack.</li>
+      </ul>
+    </details>
+
+    <label class="check practice"><input type="checkbox" id="localMode"> Practice mode: play between tabs of this browser, no internet needed</label>
+    <p class="fine">This is play money only. The host's browser runs the table and deals the cards, and players connect directly to it, so the table closes when the host closes the page.</p>
+  </div>
+</section>
+
+<section id="game" class="hidden" aria-label="Blackjack table">
+  <div id="lostBanner" class="banner hidden" role="alert">
+    <span>You lost the connection to the table.</span>
+    <button class="btn small" id="reconnectBtn" type="button">Reconnect</button>
+  </div>
+  <header class="bar">
+    <span class="brand">Free Bet Blackjack</span>
+    <div class="invite">
+      <span>Table</span><span class="code" id="codeText">-----</span>
+      <button class="btn small" id="copyLink" type="button">Copy invite link</button>
+    </div>
+    <div class="net"><span class="dot" id="netDot"></span><span id="netText">Connected</span></div>
+    <button class="btn small quiet" id="leaveBtn" type="button">Leave table</button>
+  </header>
+
+  <div class="layout">
+    <main>
+      <div class="felt" id="felt">
+        <div class="dealer-zone" id="dealerZone"></div>
+        <svg class="arc" viewBox="0 0 1000 96" aria-hidden="true">
+          <path id="arcPath" d="M 40 16 Q 500 110 960 16" fill="none"/>
+          <text text-anchor="middle"><textPath href="#arcPath" startOffset="50%">Free doubles on 9, 10, 11 · Free splits except tens · Dealer 22 pushes</textPath></text>
+        </svg>
+        <div class="seats" id="seats"></div>
+      </div>
+
+      <div class="controls" id="controls" tabindex="-1">
+        <div id="pBet" class="hidden">
+          <div class="bet-row">
+            <div class="bet-field"><span id="betLabel">Bet per player</span>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                <input class="num" id="betInput" type="number" min="1" max="100000" step="1" aria-labelledby="betLabel">
+                <div class="chips" id="betChips"><button class="chip" type="button" data-add="5">+5</button><button class="chip" type="button" data-add="25">+25</button><button class="chip" type="button" data-add="100">+100</button><button class="chip" type="button" data-add="500">+500</button></div>
+              </div></div>
+            <div class="bet-field"><span id="pogLabel">Pot of Gold (0 = off)</span>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                <input class="num" id="pogInput" type="number" min="0" max="100000" step="1" aria-labelledby="pogLabel">
+                <div class="chips" id="pogChips"><button class="chip" type="button" data-add="1">+1</button><button class="chip" type="button" data-add="5">+5</button><button class="chip" type="button" data-add="25">+25</button><button class="chip" type="button" data-pog-off="1">Off</button></div>
+              </div></div>
+          </div>
+          <p class="sum" id="betSummary"></p>
+          <div class="bet-actions">
+            <button class="btn primary big" id="readyBtn" type="button">Ready</button>
+            <button class="btn" id="rebuyBtn" type="button">Top up chips</button>
+            <button class="btn" id="dealBtn" type="button">Deal now</button>
+            <label class="check"><input type="checkbox" id="autoReady"> Ready automatically each round</label>
+          </div>
+          <p class="status" id="betStatus" aria-live="polite"></p>
+        </div>
+
+        <div id="pInsure" class="hidden">
+          <p class="insure-q" id="insureText"></p>
+          <div class="act-row" style="margin-top:10px">
+            <button class="act-btn free" id="insYes" type="button">Take insurance<small>Y</small></button>
+            <button class="act-btn" id="insNo" type="button">No insurance<small>N</small></button>
+          </div>
+          <p class="status" id="insureStatus"></p>
+        </div>
+
+        <div id="pAct" class="hidden">
+          <div class="act-row">
+            <button class="act-btn" data-act="h" type="button">Hit<small>H</small></button>
+            <button class="act-btn" data-act="s" type="button">Stand<small>S</small></button>
+            <button class="act-btn" data-act="d" type="button">Double<small>D</small></button>
+            <button class="act-btn" data-act="p" type="button">Split<small>P</small></button>
+          </div>
+          <p class="status" id="actStatus"></p>
+        </div>
+
+        <div id="pWait" class="hidden">
+          <p class="status" id="waitText" aria-live="polite"></p>
+          <button class="btn" id="sitBtn" type="button">Take a seat</button>
+        </div>
+      </div>
+    </main>
+
+    <aside class="rail">
+      <section class="rail-sec">
+        <h2>Pot of Gold</h2>
+        <p class="markers" id="markers"></p>
+        <div class="pay" id="payRows"></div>
+      </section>
+      <section class="rail-sec">
+        <h2>Players</h2>
+        <ul class="plist" id="players"></ul>
+        <button class="btn small" id="addBot" type="button" style="margin-top:10px">Add a computer player</button>
+      </section>
+      <section class="rail-sec" id="hostSettings">
+        <h2>Table settings</h2>
+        <div class="set-grid">
+          <label class="check"><input type="checkbox" id="setSame"> One bet for the whole table</label>
+          <label class="check"><input type="checkbox" id="setH17"> Dealer hits soft 17</label>
+          <div class="row2">
+            <label class="field"><span>Turn timer (seconds, 0 = off)</span><input class="num" style="width:100%" id="setTurn" type="number" min="0" max="300"></label>
+            <label class="field"><span>Ready countdown (seconds)</span><input class="num" style="width:100%" id="setReady" type="number" min="0" max="600"></label>
+          </div>
+          <p class="fine" style="margin:0">Settings can be changed between rounds.</p>
+        </div>
+      </section>
+      <section class="rail-sec">
+        <h2>Table talk</h2>
+        <div class="log" id="log" role="log" aria-live="polite"></div>
+        <form class="chat-form" id="chatForm" autocomplete="off">
+          <input id="chatInput" maxlength="200" placeholder="Say something" aria-label="Chat message">
+          <button class="btn small" type="submit">Send</button>
+        </form>
+      </section>
+    </aside>
+  </div>
+</section>
+
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+'use strict';
+/* ======== Rules engine (engine.js) ======== */
+/* ==========================================================================
+   Free Bet Blackjack rules engine.  No DOM, no network: runs in the browser
+   (inside the host's page) and in Node (for the tests).
+
+   Rules
+   - 8-deck shoe, reshuffled at ~75% penetration. Blackjack pays 3:2.
+   - Dealer peeks on an Ace or 10-value up card. Dealer hits soft 17 (option).
+   - Insurance is offered to every player when the dealer shows an Ace, BEFORE
+     the dealer peeks. It costs half the main bet and pays 2:1.
+   - FREE DOUBLE on a two-card hard 9, 10 or 11: the casino matches the bet.
+     Win = win double. Lose = lose only your original bet.
+   - FREE SPLIT on any pair except 10-value cards: the casino matches the bet
+     for the new hand. If it loses you lose nothing. Aces split like any other
+     card (hit them, re-split them). Up to 4 hands per player.
+   - Other doubles and 10-value splits are allowed but you pay for them.
+   - PUSH 22: a dealer total of exactly 22 pushes every hand that has not
+     busted (a player blackjack is still paid 3:2).
+   - POT OF GOLD side bet pays by the number of free bets a player used in the
+     round (win or lose, busts count). It loses to a dealer blackjack.
+   ========================================================================== */
+
+const POT_OF_GOLD_PAYS = { 1: 3, 2: 10, 3: 30, 4: 60, 5: 100, 6: 300, 7: 1000 };
+const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+const SUITS = ['♠', '♥', '♦', '♣'];
+const TEN_RANKS = new Set(['10', 'J', 'Q', 'K']);
+
+const cardValue = (c) => (c.r === 'A' ? 11 : TEN_RANKS.has(c.r) ? 10 : parseInt(c.r, 10));
+const cardStr = (c) => c.r + c.s;
+const parseCard = (str) => ({ r: str.slice(0, -1), s: str.slice(-1) });
+const round2 = (x) => Math.round(x * 100) / 100;
+
+function handValue(cards) {
+  let total = 0, aces = 0;
+  for (const c of cards) { total += cardValue(c); if (c.r === 'A') aces++; }
+  while (total > 21 && aces) { total -= 10; aces--; }
+  return { total, soft: aces > 0 };
+}
+
+function secureRandom() {
+  if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+    const a = new Uint32Array(1);
+    crypto.getRandomValues(a);
+    return a[0] / 4294967296;
+  }
+  return Math.random();
+}
+
+function mulberry32(seed) {            // small seeded RNG, used by the tests
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+class Shoe {
+  constructor(decks = 8, penetration = 0.75, rng = null) {
+    this.decks = decks; this.penetration = penetration;
+    this.rng = rng || secureRandom;
+    this.cards = []; this.start = 0;
+    this.shuffle();
+  }
+  shuffle() {
+    const cards = [];
+    for (let d = 0; d < this.decks; d++)
+      for (const r of RANKS) for (const s of SUITS) cards.push({ r, s });
+    for (let i = cards.length - 1; i > 0; i--) {
+      const j = Math.floor(this.rng() * (i + 1));
+      [cards[i], cards[j]] = [cards[j], cards[i]];
+    }
+    this.cards = cards; this.start = cards.length;
+  }
+  draw() { if (!this.cards.length) this.shuffle(); return this.cards.pop(); }
+  needsShuffle() { return this.cards.length < this.start * (1 - this.penetration); }
+  /* Tests only: deal exactly these cards ("10H", "AS", ...) next, in order. */
+  rig(tokens) {
+    const suit = { S: '♠', H: '♥', D: '♦', C: '♣' };
+    const filler = Array.from({ length: 80 }, () => ({ r: '2', s: '♠' }));
+    const rigged = tokens.map((t) => ({ r: t.slice(0, -1), s: suit[t.slice(-1)] }));
+    this.cards = filler.concat(rigged.reverse());
+    this.start = 0;
+  }
+}
+
+const fmtN = (n) => String(round2(n));
+const signed = (n) => (n > 0 ? '+' : '') + fmtN(n);
+
+function newHand(bet, risk, seat) {
+  return { cards: [], bet, risk, seat, fromSplit: false, doubled: false, done: false, tags: [], outcome: '', net: 0 };
+}
+const handTotal = (h) => handValue(h.cards).total;
+const handWager = (h) => h.bet * (h.doubled ? 2 : 1);
+const isNatural = (h) => h.cards.length === 2 && !h.fromSplit && handTotal(h) === 21;
+const freeCoins = (h) => h.tags.filter((t) => t.startsWith('FREE')).length;
+
+class Engine {
+  constructor(o = {}) {
+    this.n = o.seats || 3;
+    this.h17 = o.h17 !== false;
+    this.maxHands = o.maxHands || 4;
+    this.paidDoubleAny = o.paidDoubleAny !== false;
+    this.pogPays = o.pogPays || POT_OF_GOLD_PAYS;
+    this.maxPog = Math.max(...Object.keys(this.pogPays).map(Number));
+    this.shoe = new Shoe(o.decks || 8, 0.75, o.rng || null);
+    this.bankrolls = new Array(this.n).fill(o.bankroll ?? 1000);
+    this.logFn = o.log || null;
+    this.nameOf = o.nameOf || ((i) => `Player ${i + 1}`);
+    this.onRoundEnd = o.onRoundEnd || null;
+    this.roundNo = 0;
+    this.phase = 'betting';          // betting | insurance | player
+    this.hasResult = false;
+    this.resetRound();
+  }
+
+  resetRound() {
+    const z = () => new Array(this.n).fill(0);
+    this.hands = []; this.activeSeats = []; this.current = 0;
+    this.dealer = []; this.holeHidden = true;
+    this.bets = z(); this.pogs = z();
+    this.insuranceBets = z(); this.insuranceNets = z(); this.insurancePending = [];
+    this.markers = z(); this.pogNets = z(); this.lastNets = z(); this.lastNet = 0;
+  }
+
+  say(msg) { if (this.logFn) this.logFn(msg); }
+
+  /* ---- money ---------------------------------------------------------- */
+  committed(seat) {
+    let t = this.insuranceBets[seat];
+    for (const h of this.hands) if (h.seat === seat) t += h.risk;
+    if (this.activeSeats.includes(seat)) t += this.pogs[seat];
+    return t;
+  }
+  available(seat) { return this.bankrolls[seat] - this.committed(seat); }
+  insuranceCost(seat) { return this.bets[seat] / 2; }
+  insuranceEligible() {
+    return this.activeSeats.filter((s) => this.available(s) >= this.insuranceCost(s));
+  }
+
+  /* ---- hands ---------------------------------------------------------- */
+  activeHand() {
+    return this.phase === 'player' && this.current < this.hands.length ? this.hands[this.current] : null;
+  }
+  spotHands(seat) { return this.hands.filter((h) => h.seat === seat); }
+  label(h) {
+    const mates = this.spotHands(h.seat);
+    const name = this.nameOf(h.seat);
+    return mates.length > 1 ? `${name} (hand ${mates.indexOf(h) + 1})` : name;
+  }
+  handStr(h) {
+    const v = handValue(h.cards);
+    return h.cards.map(cardStr).join(' ') + ` [${v.total}${v.soft ? ' soft' : ''}]`;
+  }
+
+  isFreeDouble(h) { const v = handValue(h.cards); return h.cards.length === 2 && !v.soft && v.total >= 9 && v.total <= 11; }
+  isPair(h) { return h.cards.length === 2 && cardValue(h.cards[0]) === cardValue(h.cards[1]); }
+  isFreeSplit(h) { return this.isPair(h) && cardValue(h.cards[0]) !== 10; }
+
+  options(h) {
+    const opts = { h: 'Hit', s: 'Stand' };
+    const funds = this.available(h.seat);
+    if (h.cards.length === 2) {
+      if (this.isFreeDouble(h)) opts.d = 'FREE Double';
+      else if (this.paidDoubleAny && funds >= h.bet) opts.d = 'Double';
+      if (this.spotHands(h.seat).length < this.maxHands && this.isPair(h)) {
+        if (this.isFreeSplit(h)) opts.p = 'FREE Split';
+        else if (funds >= h.bet) opts.p = 'Split';
+      }
+    }
+    return opts;
+  }
+
+  /* ---- round start ---------------------------------------------------- */
+  /* entries: [{ seat, bet, pog }] for the seats that are playing this round */
+  startRound(entries) {
+    if (this.phase !== 'betting') throw new Error('A round is already in progress.');
+    if (!entries || !entries.length) throw new Error('Nobody is playing this round.');
+    const seen = new Set();
+    for (const e of entries) {
+      if (!Number.isInteger(e.seat) || e.seat < 0 || e.seat >= this.n || seen.has(e.seat)) throw new Error('Bad seat.');
+      seen.add(e.seat);
+      if (!(e.bet > 0) || !(e.pog >= 0) || !Number.isFinite(e.bet + e.pog)) throw new Error('Bad bet.');
+      if (this.bankrolls[e.seat] < e.bet + e.pog) throw new Error(`${this.nameOf(e.seat)} can't cover that bet.`);
+    }
+    if (this.shoe.needsShuffle()) { this.shoe.shuffle(); this.say('Shuffling the shoe.'); }
+
+    this.resetRound();
+    this.hasResult = false;
+    this.roundNo++;
+    entries = entries.slice().sort((a, b) => a.seat - b.seat);
+    this.activeSeats = entries.map((e) => e.seat);
+    for (const e of entries) { this.bets[e.seat] = e.bet; this.pogs[e.seat] = e.pog; }
+    this.hands = entries.map((e) => newHand(e.bet, e.bet, e.seat));
+    this.phase = 'player';          // provisional, so available() etc. work while dealing
+
+    for (const h of this.hands) h.cards.push(this.shoe.draw());
+    this.dealer.push(this.shoe.draw());
+    for (const h of this.hands) h.cards.push(this.shoe.draw());
+    this.dealer.push(this.shoe.draw());
+
+    this.say(`Dealer shows ${cardStr(this.dealer[0])}.`);
+    for (const h of this.hands) this.say(`${this.label(h)}: ${this.handStr(h)}`);
+
+    if (this.dealer[0].r === 'A') {
+      const eligible = this.insuranceEligible();
+      if (eligible.length) {
+        this.phase = 'insurance';
+        this.insurancePending = eligible.slice();
+        this.say('Insurance is offered: half your bet, pays 2:1.');
+        return;
+      }
+      this.say('Dealer shows an Ace, but nobody can afford insurance.');
+    }
+    this.peek();
+  }
+
+  answerInsurance(seat, take) {
+    if (this.phase !== 'insurance') throw new Error('Insurance is not being offered.');
+    if (!this.insurancePending.includes(seat)) throw new Error('No insurance decision is waiting for you.');
+    if (take) {
+      if (this.available(seat) < this.insuranceCost(seat)) throw new Error('Not enough chips for insurance.');
+      this.insuranceBets[seat] = this.insuranceCost(seat);
+      this.say(`${this.nameOf(seat)} takes insurance for ${fmtN(this.insuranceBets[seat])}.`);
+    } else {
+      this.say(`${this.nameOf(seat)} declines insurance.`);
+    }
+    this.insurancePending = this.insurancePending.filter((s) => s !== seat);
+    if (!this.insurancePending.length) this.peek();
+  }
+
+  /* ---- dealer peek ---------------------------------------------------- */
+  peek() {
+    if (cardValue(this.dealer[0]) >= 10) {
+      if (handTotal({ cards: this.dealer }) === 21) { this.dealerBlackjack(); return; }
+      this.say('Dealer checks: no blackjack.');
+    }
+    for (const s of this.activeSeats) {
+      if (this.insuranceBets[s]) {
+        this.insuranceNets[s] = -this.insuranceBets[s];
+        this.say(`${this.nameOf(s)}'s insurance loses (${signed(this.insuranceNets[s])}).`);
+      }
+    }
+    for (const h of this.hands) {
+      if (isNatural(h)) {
+        h.outcome = 'Blackjack'; h.net = 1.5 * h.bet; h.done = true;
+        this.say(`${this.label(h)}: BLACKJACK, pays 3:2 (${signed(h.net)}).`);
+      }
+    }
+    this.phase = 'player';
+    this.current = 0;
+    this.advance();
+  }
+
+  dealerBlackjack() {
+    this.holeHidden = false;
+    this.say(`Dealer has blackjack: ${this.dealer.map(cardStr).join(' ')}.`);
+    for (const s of this.activeSeats) {
+      if (this.insuranceBets[s]) {
+        this.insuranceNets[s] = 2 * this.insuranceBets[s];
+        this.say(`${this.nameOf(s)}'s insurance pays 2:1 (${signed(this.insuranceNets[s])}).`);
+      }
+    }
+    for (const h of this.hands) {
+      if (isNatural(h)) { h.outcome = 'Push'; h.net = 0; this.say(`${this.label(h)}: blackjack pushes.`); }
+      else { h.outcome = 'Lose'; h.net = -h.risk; this.say(`${this.label(h)}: loses (${signed(h.net)}).`); }
+    }
+    for (const s of this.activeSeats) {
+      if (this.pogs[s]) {
+        this.pogNets[s] = -this.pogs[s];
+        this.say(`${this.nameOf(s)}'s Pot of Gold loses to the dealer blackjack (${signed(this.pogNets[s])}).`);
+      }
+    }
+    this.finish();
+  }
+
+  /* ---- player actions ------------------------------------------------- */
+  act(action) {
+    const h = this.activeHand();
+    if (!h) throw new Error('No hand is waiting for an action.');
+    if (!(action in this.options(h))) throw new Error(`"${action}" isn't available right now.`);
+    const who = this.label(h);
+    if (action === 's') {
+      this.say(`${who} stands on ${handTotal(h)}.`);
+      h.done = true;
+    } else if (action === 'h') {
+      const c = this.shoe.draw(); h.cards.push(c);
+      this.say(`${who} hits: ${cardStr(c)} (${this.handStr(h)}).`);
+    } else if (action === 'd') {
+      if (this.isFreeDouble(h)) { this.markers[h.seat]++; h.tags.push('FREE double'); this.say(`${who}: FREE double.`); }
+      else { h.risk += h.bet; h.tags.push('Double'); this.say(`${who} doubles (paid).`); }
+      h.doubled = true;
+      const c = this.shoe.draw(); h.cards.push(c); h.done = true;
+      this.say(`${who} draws ${cardStr(c)} (${this.handStr(h)}).`);
+    } else if (action === 'p') {
+      this.split(h, who);
+    }
+    this.advance();
+  }
+
+  split(h, who) {
+    const free = this.isFreeSplit(h);
+    const moved = h.cards.pop();
+    const nh = newHand(h.bet, free ? 0 : h.bet, h.seat);
+    nh.cards.push(moved); nh.fromSplit = true; h.fromSplit = true;
+    if (free) { this.markers[h.seat]++; nh.tags.push('FREE split'); this.say(`${who}: FREE split of ${h.cards[0].r}s.`); }
+    else { nh.tags.push('Split'); this.say(`${who} splits ${h.cards[0].r}s (paid).`); }
+    h.cards.push(this.shoe.draw());
+    nh.cards.push(this.shoe.draw());
+    this.hands.splice(this.current + 1, 0, nh);
+  }
+
+  advance() {
+    while (this.current < this.hands.length) {
+      const h = this.hands[this.current];
+      if (h.done || handTotal(h) >= 21) { h.done = true; this.current++; }
+      else return;
+    }
+    this.dealerAndSettle();
+  }
+
+  /* ---- dealer play and settlement ------------------------------------- */
+  dealerAndSettle() {
+    this.holeHidden = false;
+    const live = this.hands.filter((h) => handTotal(h) <= 21 && !h.outcome);
+    this.say(`Dealer reveals ${this.dealer.map(cardStr).join(' ')} (${handTotal({ cards: this.dealer })}).`);
+    if (live.length) {
+      for (;;) {
+        const v = handValue(this.dealer);
+        if (v.total < 17 || (v.total === 17 && v.soft && this.h17)) {
+          const c = this.shoe.draw(); this.dealer.push(c);
+          this.say(`Dealer draws ${cardStr(c)} (${handTotal({ cards: this.dealer })}).`);
+        } else break;
+      }
+    }
+    const d = handTotal({ cards: this.dealer });
+    if (d === 22 && live.length) this.say('Dealer has 22: every hand still in play pushes.');
+    for (const h of this.hands) {
+      if (h.outcome) continue;
+      const t = handTotal(h);
+      if (t > 21) { h.outcome = 'Bust'; h.net = -h.risk; }
+      else if (d > 22) { h.outcome = 'Win'; h.net = handWager(h); }
+      else if (d === 22) { h.outcome = 'Push (dealer 22)'; h.net = 0; }
+      else if (t > d) { h.outcome = 'Win'; h.net = handWager(h); }
+      else if (t < d) { h.outcome = 'Lose'; h.net = -h.risk; }
+      else { h.outcome = 'Push'; h.net = 0; }
+      this.say(`${this.label(h)}: ${t} ${h.outcome.toLowerCase()} (${signed(h.net)}).`);
+    }
+    this.settlePog();
+    this.finish();
+  }
+
+  settlePog() {
+    for (const s of this.activeSeats) {
+      if (!this.pogs[s]) continue;
+      const m = Math.min(this.markers[s], this.maxPog);
+      if (m >= 1 && this.pogPays[m]) {
+        this.pogNets[s] = this.pogs[s] * this.pogPays[m];
+        this.say(`${this.nameOf(s)}'s Pot of Gold: ${this.markers[s]} free bet${this.markers[s] > 1 ? 's' : ''} pays ${this.pogPays[m]}:1 (${signed(this.pogNets[s])}).`);
+      } else {
+        this.pogNets[s] = -this.pogs[s];
+        this.say(`${this.nameOf(s)}'s Pot of Gold: no free bets used (${signed(this.pogNets[s])}).`);
+      }
+    }
+  }
+
+  finish() {
+    this.holeHidden = false;
+    let total = 0;
+    for (const s of this.activeSeats) {
+      let net = this.pogNets[s] + this.insuranceNets[s];
+      for (const h of this.hands) if (h.seat === s) net += h.net;
+      net = round2(net);
+      this.lastNets[s] = net;
+      this.bankrolls[s] = round2(this.bankrolls[s] + net);
+      total += net;
+    }
+    this.lastNet = round2(total);
+    this.phase = 'betting';
+    this.hasResult = true;
+    if (this.onRoundEnd) this.onRoundEnd();
+  }
+
+  /* ---- what the players are allowed to see ---------------------------- */
+  publicState() {
+    const hidden = this.holeHidden && this.dealer.length > 0;
+    const dealer = {
+      cards: this.dealer.map((c, i) => (hidden && i === 1 ? null : cardStr(c))),
+      hidden,
+      total: hidden || !this.dealer.length ? null : handTotal({ cards: this.dealer }),
+      up: this.dealer.length ? cardValue(this.dealer[0]) : null,
+    };
+    const hands = this.hands.map((h) => {
+      const v = handValue(h.cards);
+      return {
+        seat: h.seat, cards: h.cards.map(cardStr), bet: h.bet, risk: h.risk, wager: handWager(h),
+        doubled: h.doubled, fromSplit: h.fromSplit, done: h.done, tags: h.tags.slice(),
+        outcome: h.outcome, net: h.net, coins: freeCoins(h), total: v.total, soft: v.soft,
+      };
+    });
+    const ah = this.activeHand();
+    return {
+      phase: this.phase, roundNo: this.roundNo, hasResult: this.hasResult,
+      dealer, hands, current: ah ? this.current : -1,
+      turn: ah ? { seat: ah.seat, hand: this.current, opts: this.options(ah) } : null,
+      activeSeats: this.activeSeats.slice(), bets: this.bets.slice(), pogs: this.pogs.slice(),
+      markers: this.markers.slice(), pogNets: this.pogNets.slice(),
+      insuranceBets: this.insuranceBets.slice(), insuranceNets: this.insuranceNets.slice(),
+      insurancePending: this.insurancePending.slice(),
+      lastNets: this.lastNets.slice(), lastNet: this.lastNet, bankrolls: this.bankrolls.slice(),
+    };
+  }
+}
+
+/* A deliberately simple strategy for the table's computer players. */
+function botAction(engine, h) {
+  const opts = engine.options(h);
+  const v = handValue(h.cards);
+  const up = cardValue(engine.dealer[0]);
+  if (opts.p && engine.isFreeSplit(h) && h.cards[0].r !== '4' && h.cards[0].r !== '5') return 'p';
+  if (opts.d && engine.isFreeDouble(h)) return 'd';
+  if (v.soft) return v.total >= 18 ? 's' : 'h';
+  if (v.total >= 17) return 's';
+  if (v.total >= 12) return up >= 2 && up <= 6 ? 's' : 'h';
+  return 'h';
+}
+
+
+/* ======== Host: the table referee (table.js) ======== */
+/* ==========================================================================
+   Table: the host-side referee.  One instance runs in the HOST's browser. It
+   owns the real game (engine), the seats, the timers and the bots, and it
+   sends every player the same sanitized snapshot (the dealer's hole card is
+   never included until it is revealed). It does not touch the DOM or network:
+   everything goes through `io`:
+       io.send(connId, msg)   io.close(connId)
+       io.now()               io.after(ms, fn) -> handle     io.cancel(handle)
+       io.fast (optional)     shorter pauses, used by tests
+   Clients send small JSON messages (see handleMessage) and the table checks
+   every one of them: who sent it, whose turn it is, and whether it is legal.
+   ========================================================================== */
+
+const PROTOCOL = 1;
+const HOST_ID = 'host';
+
+function cleanName(s) {
+  return String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16);
+}
+function clampInt(v, lo, hi, def) {
+  v = Math.floor(Number(v));
+  if (!Number.isFinite(v)) return def;
+  return Math.min(hi, Math.max(lo, v));
+}
+
+class Table {
+  constructor(settings, io) {
+    const s = Object.assign({
+      seats: 3, bankroll: 1000, sameBet: true, tableBet: 10, tablePog: 0, h17: true,
+      turnSeconds: 45, readySeconds: 60, insuranceSeconds: 15,
+    }, settings || {});
+    this.set = {
+      seats: clampInt(s.seats, 2, 5, 3),
+      bankroll: clampInt(s.bankroll, 10, 1000000, 1000),
+      sameBet: !!s.sameBet,
+      tableBet: clampInt(s.tableBet, 1, 100000, 10),
+      tablePog: clampInt(s.tablePog, 0, 100000, 0),
+      h17: !!s.h17,
+      turnSeconds: clampInt(s.turnSeconds, 0, 300, 45),
+      readySeconds: clampInt(s.readySeconds, 0, 600, 60),
+      insuranceSeconds: clampInt(s.insuranceSeconds, 0, 120, 15),
+    };
+    this.io = io;
+    this.engine = new Engine({
+      seats: this.set.seats, bankroll: this.set.bankroll, h17: this.set.h17, rng: io.rng || null,
+      log: (t) => this.say(t),
+      nameOf: (i) => (this.seats[i] && this.seats[i].name) || (this.ghosts[i] && this.ghosts[i].name) || `Player ${i + 1}`,
+      onRoundEnd: () => this.handleRoundEnd(),
+    });
+    this.seats = new Array(this.set.seats).fill(null);
+    this.ghosts = new Array(this.set.seats).fill(null);
+    this.conns = new Map();              // connId -> { seat, name, token, lastChat }
+    this.logHistory = [];
+    this.botCount = 0;
+    this.postRoundUntil = 0;
+    this.firstReadyAt = 0;
+    this.dealTimer = null; this.dealTarget = 0;
+    this.turnTimer = null; this.botTimer = null; this.deadline = 0; this.deadlineKind = '';
+  }
+
+  /* ---- small helpers -------------------------------------------------- */
+  now() { return this.io.now(); }
+  say(text, kind) {
+    const line = { text, kind: kind || 'game' };
+    this.logHistory.push(line);
+    if (this.logHistory.length > 80) this.logHistory.shift();
+    this.broadcast({ t: 'log', text: line.text, kind: line.kind });
+  }
+  broadcast(msg) { for (const id of this.conns.keys()) this.io.send(id, msg); }
+  err(connId, text) { this.io.send(connId, { t: 'error', text }); }
+  freeSeat() { return this.seats.findIndex((s) => !s); }
+  seatOf(connId) { const c = this.conns.get(connId); return c ? c.seat : -1; }
+  betFor(i) { return this.set.sameBet ? this.set.tableBet : this.seats[i].bet; }
+  pogFor(i) { return this.set.sameBet ? this.set.tablePog : this.seats[i].pog; }
+  stakeFor(i) { return this.betFor(i) + this.pogFor(i); }
+  canAfford(i) { return !!this.seats[i] && this.engine.bankrolls[i] >= this.stakeFor(i) && this.betFor(i) > 0; }
+  uniqueName(name, exceptSeat) {
+    const taken = new Set(this.seats.map((s, i) => (s && i !== exceptSeat ? s.name.toLowerCase() : null)).filter(Boolean));
+    let n = name || 'Player', out = n, k = 2;
+    while (taken.has(out.toLowerCase())) out = `${n.slice(0, 13)} ${k++}`;
+    return out;
+  }
+  claimSeat(i, { kind, name, token, connId }) {
+    this.seats[i] = {
+      kind, name, token: token || '', connId: connId || null, connected: kind === 'human',
+      ready: kind === 'bot', auto: false, bet: this.set.tableBet, pog: this.set.tablePog, idle: 0, leaving: false,
+    };
+    this.ghosts[i] = null;
+    this.engine.bankrolls[i] = this.set.bankroll;
+  }
+  freeUpSeat(i) {
+    const s = this.seats[i];
+    if (!s) return;
+    if (this.engine.hasResult && this.engine.activeSeats.includes(i)) this.ghosts[i] = { name: s.name };
+    this.seats[i] = null;
+  }
+
+  /* ---- joining and leaving -------------------------------------------- */
+  handleJoin(connId, msg) {
+    if (msg.v !== PROTOCOL) { this.err(connId, 'This table runs a different version of the game. Refresh the page and try again.'); this.io.close(connId); return; }
+    const token = typeof msg.token === 'string' && msg.token.length >= 8 && msg.token.length <= 64 ? msg.token : null;
+    if (!token) { this.err(connId, 'Missing player token.'); this.io.close(connId); return; }
+    let name = cleanName(msg.name) || 'Player';
+    let idx = this.seats.findIndex((s) => s && s.kind === 'human' && s.token === token);
+    if (idx >= 0 && this.seats[idx].connId === HOST_ID && connId !== HOST_ID) {
+      this.err(connId, "That seat belongs to the host. Open the invite link in a new tab or window."); this.io.close(connId); return;
+    }
+    if (idx >= 0) {                                         // coming back to a reserved seat
+      const s = this.seats[idx];
+      if (s.connId && s.connId !== connId) this.dropConn(s.connId);
+      s.connId = connId; s.connected = true; s.leaving = false; name = s.name;
+      this.say(`${s.name} is back.`, 'sys');
+    } else if ((idx = this.freeSeat()) >= 0) {
+      name = this.uniqueName(name, -1);
+      this.claimSeat(idx, { kind: 'human', name, token, connId });
+      this.say(`${name} sat down.`, 'sys');
+    } else {
+      this.say(`${name} is watching.`, 'sys');
+    }
+    this.conns.set(connId, { seat: idx, name, token, lastChat: 0 });
+    this.io.send(connId, { t: 'welcome', you: idx, token, log: this.logHistory.slice(-40), state: this.state() });
+    this.touch();
+  }
+
+  dropConn(connId) {
+    const c = this.conns.get(connId);
+    if (!c) return;
+    this.conns.delete(connId);
+    this.io.close(connId);
+    if (c.seat >= 0) { const s = this.seats[c.seat]; if (s && s.connId === connId) { s.connId = null; s.connected = false; s.ready = false; } }
+  }
+
+  handleClose(connId) {
+    const c = this.conns.get(connId);
+    if (!c) return;
+    this.conns.delete(connId);
+    if (c.seat >= 0) {
+      const s = this.seats[c.seat];
+      if (s && s.connId === connId) {
+        s.connId = null; s.connected = false; s.ready = false;
+        if (s.leaving && this.engine.phase === 'betting') { this.say(`${s.name} left the table.`, 'sys'); this.freeUpSeat(c.seat); }
+        else this.say(`${s.name} lost connection.`, 'sys');
+      }
+    }
+    if (this.engine.phase !== 'betting') this.autopilot(); else this.touch();
+  }
+
+  /* ---- messages from players ------------------------------------------ */
+  handleMessage(connId, msg) {
+    if (!msg || typeof msg !== 'object' || typeof msg.t !== 'string') return;
+    if (msg.t === 'join') { if (!this.conns.has(connId)) this.handleJoin(connId, msg); return; }
+    const c = this.conns.get(connId);
+    if (!c) return;
+    const e = this.engine;
+    const host = connId === HOST_ID;
+    const i = c.seat;
+    const seat = i >= 0 ? this.seats[i] : null;
+    const betting = e.phase === 'betting';
+
+    switch (msg.t) {
+      case 'bet': {                                              // own-bet mode
+        if (!seat || !betting) return;
+        if (this.set.sameBet) return this.err(connId, 'The host sets one bet for the whole table.');
+        seat.bet = clampInt(msg.bet, 1, 100000, seat.bet);
+        seat.pog = clampInt(msg.pog, 0, 100000, seat.pog);
+        seat.ready = false;
+        break;
+      }
+      case 'table': {                                            // host: same-bet mode
+        if (!host || !betting) return;
+        this.set.tableBet = clampInt(msg.bet, 1, 100000, this.set.tableBet);
+        this.set.tablePog = clampInt(msg.pog, 0, 100000, this.set.tablePog);
+        this.clearReady();
+        break;
+      }
+      case 'settings': {                                         // host: table options
+        if (!host || !betting) return;
+        if ('sameBet' in msg) { this.set.sameBet = !!msg.sameBet; this.clearReady(); }
+        if ('h17' in msg) { this.set.h17 = !!msg.h17; e.h17 = this.set.h17; }
+        if ('turnSeconds' in msg) this.set.turnSeconds = clampInt(msg.turnSeconds, 0, 300, this.set.turnSeconds);
+        if ('readySeconds' in msg) this.set.readySeconds = clampInt(msg.readySeconds, 0, 600, this.set.readySeconds);
+        break;
+      }
+      case 'ready': {
+        if (!seat || !betting) return;
+        if (msg.on) {
+          if (!this.canAfford(i)) return this.err(connId, `You need ${this.stakeFor(i)} chips for this bet. Top up to keep playing.`);
+          seat.ready = true; seat.idle = 0;
+        } else seat.ready = false;
+        break;
+      }
+      case 'auto': {
+        if (!seat) return;
+        seat.auto = !!msg.on;
+        if (seat.auto && betting && this.canAfford(i)) seat.ready = true;
+        break;
+      }
+      case 'rebuy': {
+        if (!seat || !betting) return;
+        if (this.canAfford(i) && e.bankrolls[i] >= 1) return this.err(connId, 'You still have enough chips for this bet.');
+        e.bankrolls[i] = Math.max(e.bankrolls[i], this.set.bankroll);
+        this.say(`${seat.name} topped up to ${e.bankrolls[i]}.`, 'sys');
+        break;
+      }
+      case 'insure': {
+        if (!seat || e.phase !== 'insurance') return;
+        try { e.answerInsurance(i, !!msg.take); seat.idle = 0; } catch (x) { return this.err(connId, x.message); }
+        return this.autopilot();
+      }
+      case 'act': {
+        const h = e.activeHand();
+        if (!seat || !h || h.seat !== i) return this.err(connId, "It isn't your turn.");
+        try { e.act(String(msg.a)); seat.idle = 0; } catch (x) { return this.err(connId, x.message); }
+        return this.autopilot();
+      }
+      case 'chat': {
+        const text = String(msg.text == null ? '' : msg.text).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 200);
+        const t = this.now();
+        if (!text || t - c.lastChat < 400) return;
+        c.lastChat = t;
+        this.broadcast({ t: 'chat', name: c.name, text });
+        return;
+      }
+      case 'sit': {
+        if (i >= 0) return;
+        const f = this.freeSeat();
+        if (f < 0) return this.err(connId, 'The table is full.');
+        c.name = this.uniqueName(c.name, -1);
+        this.claimSeat(f, { kind: 'human', name: c.name, token: c.token, connId });
+        c.seat = f;
+        this.say(`${c.name} sat down.`, 'sys');
+        break;
+      }
+      case 'leave': {
+        if (host) return;
+        if (seat) {
+          seat.leaving = true; seat.ready = false;
+          this.io.send(connId, { t: 'bye' });
+        }
+        this.io.close(connId);
+        return this.handleClose(connId);
+      }
+      case 'addBot': {
+        if (!host || !betting) return;
+        const f = this.freeSeat();
+        if (f < 0) return this.err(connId, 'No free seat.');
+        this.botCount++;
+        this.claimSeat(f, { kind: 'bot', name: `Bot ${this.botCount}` });
+        this.say(`Bot ${this.botCount} sat down.`, 'sys');
+        break;
+      }
+      case 'removeSeat': {                                       // host: remove a bot or kick a person
+        if (!host || !betting) return;
+        const k = clampInt(msg.seat, 0, this.set.seats - 1, -1);
+        const s = this.seats[k];
+        if (!s || (s.kind === 'human' && s.connId === HOST_ID)) return;
+        if (s.kind === 'human' && s.connId) { this.io.send(s.connId, { t: 'kicked' }); const id = s.connId; this.conns.delete(id); this.io.close(id); }
+        this.say(`${s.name} was removed from the table.`, 'sys');
+        this.freeUpSeat(k);
+        this.conns.forEach((cc) => { if (cc.seat === k) cc.seat = -1; });
+        break;
+      }
+      case 'deal': {
+        if (!host || !betting) return;
+        return this.dealNow();
+      }
+      default: return;
+    }
+    this.touch();
+  }
+
+  clearReady() { this.seats.forEach((s) => { if (s && s.kind === 'human') s.ready = false; }); }
+
+  /* ---- betting phase: when does the next round start? ------------------ */
+  recomputeDeal() {
+    if (this.dealTimer) { this.io.cancel(this.dealTimer); this.dealTimer = null; }
+    this.dealTarget = 0;
+    if (this.engine.phase !== 'betting') { this.firstReadyAt = 0; return; }
+    const humans = [];
+    this.seats.forEach((s, i) => { if (s && s.kind === 'human' && s.connected) humans.push(i); });
+    const readyH = humans.filter((i) => this.seats[i].ready);
+    if (!readyH.length) { this.firstReadyAt = 0; return; }
+    const needed = humans.filter((i) => this.canAfford(i));
+    const now = this.now();
+    let target;
+    if (needed.every((i) => this.seats[i].ready)) target = now + (this.io.fast ? 150 : 500);
+    else if (this.set.readySeconds > 0) {
+      if (!this.firstReadyAt) this.firstReadyAt = now;
+      target = this.firstReadyAt + this.set.readySeconds * 1000;
+    } else return;
+    target = Math.max(target, this.postRoundUntil);
+    this.dealTarget = target;
+    this.dealTimer = this.io.after(Math.max(0, target - now), () => { this.dealTimer = null; this.dealNow(); });
+  }
+
+  dealNow() {
+    const e = this.engine;
+    if (e.phase !== 'betting') return;
+    if (this.dealTimer) { this.io.cancel(this.dealTimer); this.dealTimer = null; }
+    const entries = [];
+    this.seats.forEach((s, i) => {
+      if (!s || !s.ready) return;
+      if (s.kind === 'human' && !s.connected) return;
+      if (!this.canAfford(i)) return;
+      entries.push({ seat: i, bet: this.betFor(i), pog: this.pogFor(i) });
+    });
+    if (!entries.length) { this.touch(); return; }
+    this.seats.forEach((s) => { if (s) s.ready = false; });
+    this.ghosts.fill(null);
+    this.firstReadyAt = 0; this.dealTarget = 0;
+    this.say(`Round ${e.roundNo + 1}: ${entries.length} player${entries.length > 1 ? 's' : ''} in.`, 'sys');
+    try { e.startRound(entries); } catch (x) { this.say(x.message, 'sys'); this.touch(); return; }
+    this.autopilot();
+  }
+
+  handleRoundEnd() {
+    this.postRoundUntil = this.now() + (this.io.fast ? 400 : 4500);
+    this.firstReadyAt = 0;
+    this.clearTurnTimer();
+    this.seats.forEach((s, i) => {
+      if (!s) return;
+      if (s.leaving) { this.say(`${s.name} left the table.`, 'sys'); this.freeUpSeat(i); return; }
+      if (s.kind === 'bot') {
+        if (!this.canAfford(i)) this.engine.bankrolls[i] = this.set.bankroll;
+        s.ready = true;
+      } else s.ready = !!(s.auto && s.connected && this.canAfford(i));
+    });
+  }
+
+  /* ---- the round: bots, timers, disconnected players ------------------- */
+  autopilot() {
+    const e = this.engine;
+    this.clearTurnTimer();
+    for (let guard = 0; guard < 400; guard++) {
+      if (e.phase === 'insurance') {
+        for (const i of e.insurancePending.slice()) {
+          const s = this.seats[i];
+          if (!s || s.kind === 'bot' || !s.connected) e.answerInsurance(i, false);
+        }
+        if (e.phase === 'insurance') { this.startTimer('insurance', this.set.insuranceSeconds, () => this.onInsuranceTimeout()); break; }
+        continue;
+      }
+      if (e.phase === 'player') {
+        const h = e.activeHand();
+        const s = this.seats[h.seat];
+        if (!s || (s.kind === 'human' && !s.connected)) { e.act('s'); continue; }
+        if (s.kind === 'bot') { this.scheduleBot(); break; }
+        this.startTimer('turn', this.set.turnSeconds, () => this.onTurnTimeout());
+        break;
+      }
+      break;                                                      // betting: round is over
+    }
+    this.touch();
+  }
+
+  startTimer(kind, seconds, fn) {
+    this.clearTurnTimer();
+    if (!seconds) { this.deadline = 0; this.deadlineKind = ''; return; }
+    this.deadline = this.now() + seconds * 1000; this.deadlineKind = kind;
+    this.turnTimer = this.io.after(seconds * 1000, fn);
+  }
+  clearTurnTimer() {
+    if (this.turnTimer) { this.io.cancel(this.turnTimer); this.turnTimer = null; }
+    if (this.botTimer) { this.io.cancel(this.botTimer); this.botTimer = null; }
+    this.deadline = 0; this.deadlineKind = '';
+  }
+  scheduleBot() {
+    this.botTimer = this.io.after(this.io.fast ? 60 : 1100, () => {
+      this.botTimer = null;
+      const e = this.engine, h = e.activeHand();
+      if (h && this.seats[h.seat] && this.seats[h.seat].kind === 'bot') e.act(botAction(e, h));
+      this.autopilot();
+    });
+  }
+  onTurnTimeout() {
+    this.turnTimer = null;
+    const e = this.engine, h = e.activeHand();
+    if (!h) return;
+    const s = this.seats[h.seat];
+    if (s) { s.idle++; if (s.idle >= 3) s.auto = false; this.say(`${s.name} ran out of time and stands.`, 'sys'); }
+    e.act('s');
+    this.autopilot();
+  }
+  onInsuranceTimeout() {
+    this.turnTimer = null;
+    const e = this.engine;
+    for (const i of e.insurancePending.slice()) { if (e.phase === 'insurance') e.answerInsurance(i, false); }
+    this.autopilot();
+  }
+
+  /* ---- snapshots ------------------------------------------------------- */
+  touch() { if (this.engine.phase === 'betting') this.recomputeDeal(); this.pushState(); }
+
+  pushState() {
+    const st = this.state();
+    for (const [id, c] of this.conns) this.io.send(id, { t: 'state', you: c.seat, s: st });
+  }
+
+  state() {
+    const e = this.engine, p = e.publicState(), now = this.now();
+    const seats = this.seats.map((s, i) => {
+      if (!s) return null;
+      return {
+        kind: s.kind, name: s.name, connected: s.connected, left: false, ready: s.ready, auto: s.auto,
+        bankroll: e.bankrolls[i], bet: this.betFor(i), pog: this.pogFor(i), canAfford: this.canAfford(i),
+      };
+    });
+    return {
+      v: PROTOCOL, phase: p.phase, round: p.roundNo, hasResult: p.hasResult,
+      set: Object.assign({}, this.set),
+      seats, ghosts: this.ghosts.map((g, i) => (g && !this.seats[i] ? { name: g.name, bankroll: e.bankrolls[i] } : null)),
+      dealer: p.dealer, hands: p.hands, current: p.current, turn: p.turn,
+      activeSeats: p.activeSeats, markers: p.markers, pogNets: p.pogNets, pogs: p.pogs,
+      insuranceBets: p.insuranceBets, insuranceNets: p.insuranceNets, insurancePending: p.insurancePending,
+      insuranceCost: p.bets.map((b) => b / 2),
+      lastNets: p.lastNets, lastNet: p.lastNet,
+      timer: this.deadline ? { kind: this.deadlineKind, ms: Math.max(0, this.deadline - now) } : null,
+      dealIn: this.dealTarget ? Math.max(0, this.dealTarget - now) : null,
+    };
+  }
+
+  /* ---- shutting down ---------------------------------------------------- */
+  close() {
+    if (this.dealTimer) this.io.cancel(this.dealTimer);
+    this.clearTurnTimer();
+    for (const id of Array.from(this.conns.keys())) { if (id !== HOST_ID) { this.io.send(id, { t: 'closed' }); this.io.close(id); } }
+    this.conns.clear();
+  }
+}
+
+
+/* ======== Networking (net.js) ======== */
+/* ==========================================================================
+   Networking.  Two interchangeable transports, both producing the same "link"
+   object (one reliable, ordered JSON message channel):
+
+     link.id            string
+     link.send(obj)     send a message
+     link.close()       hang up
+     link.on(onMessage, onClose)   start listening (messages that arrived
+                                   earlier are delivered immediately)
+
+   ONLINE   - WebRTC peer-to-peer through PeerJS. The host's browser is the
+              server: the free PeerJS cloud broker only introduces browsers to
+              each other, game traffic goes directly between them.
+   PRACTICE - BroadcastChannel, for several tabs of the same browser. Needs no
+              internet and is how the game is tested.
+   ========================================================================== */
+
+const NET_CONFIG = {
+  // Loaded on demand. If the first CDN is blocked the second one is tried.
+  peerScripts: [
+    'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js',
+    'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',
+  ],
+  // Passed to `new Peer(...)`. To use your own PeerJS server add
+  // { host: 'your.server', port: 443, path: '/', secure: true }.
+  // Players behind strict firewalls may need a TURN server, added like so:
+  // config: { iceServers: [ { urls: 'stun:stun.l.google.com:19302' },
+  //                         { urls: 'turn:your.turn.server:3478', username: '...', credential: '...' } ] }
+  peerOptions: { debug: 1 },
+  idPrefix: 'freebet-bj-',
+  maxMessageChars: 20000,
+};
+
+function makeLink(id) {
+  const link = {
+    id, _buf: [], _onMsg: null, _onClose: null, _closed: false, _closeFired: false,
+    send() {}, close() {},
+    on(onMsg, onClose) {
+      link._onMsg = onMsg; link._onClose = onClose;
+      const buf = link._buf.splice(0);
+      buf.forEach((m) => { try { onMsg(m); } catch (e) { console.error(e); } });
+      if (link._closed && !link._closeFired) { link._closeFired = true; if (onClose) onClose(); }
+    },
+    _deliver(m) {
+      if (link._onMsg) { try { link._onMsg(m); } catch (e) { console.error(e); } } else link._buf.push(m);
+    },
+    _fireClose() {
+      link._closed = true;
+      if (link._onClose && !link._closeFired) { link._closeFired = true; link._onClose(); }
+    },
+  };
+  return link;
+}
+
+/* ---------- PeerJS (online) ---------------------------------------------- */
+let peerLibPromise = null;
+function loadPeerJS() {
+  if (typeof Peer !== 'undefined') return Promise.resolve();
+  if (peerLibPromise) return peerLibPromise;
+  peerLibPromise = new Promise((resolve, reject) => {
+    const urls = NET_CONFIG.peerScripts.slice();
+    const next = () => {
+      const u = urls.shift();
+      if (!u) {
+        peerLibPromise = null;
+        reject(new Error("Couldn't load the online play library. Check your connection or ad blocker, or try practice mode."));
+        return;
+      }
+      const s = document.createElement('script');
+      s.src = u; s.async = true;
+      s.onload = () => (typeof Peer !== 'undefined' ? resolve() : next());
+      s.onerror = () => { s.remove(); next(); };
+      document.head.appendChild(s);
+    };
+    next();
+  });
+  return peerLibPromise;
+}
+
+function describePeerError(err) {
+  const t = err && err.type;
+  if (t === 'peer-unavailable') return 'No table found with that code. Check it and try again.';
+  if (t === 'network' || t === 'server-error' || t === 'socket-error' || t === 'socket-closed')
+    return "Couldn't reach the matchmaking server. Check your connection and try again.";
+  if (t === 'browser-incompatible') return "This browser can't do peer-to-peer connections.";
+  return (err && err.message) || 'Connection problem.';
+}
+
+function wrapConn(conn) {
+  const link = makeLink('p-' + Math.random().toString(36).slice(2, 10));
+  link.send = (o) => { try { if (conn.open) conn.send(JSON.stringify(o)); } catch (e) { /* closed */ } };
+  link.close = () => { try { conn.close(); } catch (e) { /* already closed */ } };
+  conn.on('data', (d) => {
+    if (typeof d !== 'string' || d.length > NET_CONFIG.maxMessageChars) return;
+    let o; try { o = JSON.parse(d); } catch (e) { return; }
+    if (o && typeof o === 'object') link._deliver(o);
+  });
+  conn.on('close', () => link._fireClose());
+  conn.on('error', () => link._fireClose());
+  return link;
+}
+
+function hostOnline(code, cb) {
+  let peer = null, closed = false, ready = false;
+  loadPeerJS().then(() => {
+    if (closed) return;
+    peer = new Peer(NET_CONFIG.idPrefix + code, NET_CONFIG.peerOptions);
+    peer.on('open', () => { ready = true; cb.onReady(); });
+    peer.on('error', (err) => {
+      if (err.type === 'unavailable-id') { try { peer.destroy(); } catch (e) { /* */ } cb.onTaken(); return; }
+      cb.onError(describePeerError(err), !ready);
+    });
+    peer.on('disconnected', () => { if (!closed && ready) { try { peer.reconnect(); } catch (e) { /* */ } } });
+    peer.on('connection', (conn) => {
+      const link = wrapConn(conn);
+      const announce = () => cb.onLink(link);
+      if (conn.open) announce(); else conn.on('open', announce);
+    });
+  }).catch((e) => cb.onError(e.message, true));
+  return { close() { closed = true; try { if (peer) peer.destroy(); } catch (e) { /* */ } } };
+}
+
+function joinOnline(code, cb) {
+  let peer = null, done = false, timer = null;
+  const fail = (msg) => { if (done) return; done = true; clearTimeout(timer); try { if (peer) peer.destroy(); } catch (e) { /* */ } cb.onError(msg); };
+  loadPeerJS().then(() => {
+    if (done) return;
+    peer = new Peer(undefined, NET_CONFIG.peerOptions);
+    timer = setTimeout(() => fail("Couldn't reach that table. Check the code, and make sure the host still has the page open."), 20000);
+    peer.on('error', (err) => fail(describePeerError(err)));
+    peer.on('open', () => {
+      const conn = peer.connect(NET_CONFIG.idPrefix + code, { reliable: true });
+      const link = wrapConn(conn);
+      const baseClose = link.close;
+      link.close = () => { baseClose(); try { peer.destroy(); } catch (e) { /* */ } };
+      conn.on('open', () => { if (done) return; done = true; clearTimeout(timer); cb.onOpen(link); });
+      conn.on('error', () => fail("Couldn't connect to that table."));
+    });
+  }).catch((e) => fail(e.message));
+  return { close() { done = true; clearTimeout(timer); try { if (peer) peer.destroy(); } catch (e) { /* */ } } };
+}
+
+/* ---------- BroadcastChannel (practice: tabs of one browser) -------------- */
+const rid = () => Math.random().toString(36).slice(2, 10);
+const clone = (o) => JSON.parse(JSON.stringify(o));
+
+function hostLocal(code, cb) {
+  if (typeof BroadcastChannel === 'undefined') { cb.onError("This browser can't run practice mode.", true); return { close() {} }; }
+  const ch = new BroadcastChannel('fbj-local-' + code);
+  const probeId = 'probe-' + rid();
+  const links = new Map();
+  let ready = false, taken = false, closed = false;
+  ch.onmessage = (ev) => {
+    const m = ev.data;
+    if (!m || typeof m !== 'object') return;
+    if (m.type === 'probe' && ready) { ch.postMessage({ type: 'taken', to: m.from }); return; }
+    if (m.type === 'taken' && m.to === probeId && !ready) { taken = true; return; }
+    if (m.to !== 'host' || !ready) return;
+    if (m.type === 'hello') {
+      const link = makeLink('l-' + m.from);
+      link.send = (o) => { if (!closed && !link._closed) ch.postMessage({ type: 'msg', to: m.from, data: clone(o) }); };
+      link.close = () => { if (!link._closed) { ch.postMessage({ type: 'bye', to: m.from }); links.delete(m.from); link._fireClose(); } };
+      links.set(m.from, link);
+      ch.postMessage({ type: 'hello-ack', to: m.from });
+      cb.onLink(link);
+    } else if (m.type === 'msg') { const l = links.get(m.from); if (l) l._deliver(m.data); }
+    else if (m.type === 'bye') { const l = links.get(m.from); if (l) { links.delete(m.from); l._fireClose(); } }
+  };
+  ch.postMessage({ type: 'probe', from: probeId });
+  setTimeout(() => { if (closed) return; if (taken) { ch.close(); cb.onTaken(); } else { ready = true; cb.onReady(); } }, 250);
+  return {
+    close() {
+      closed = true;
+      links.forEach((l, id) => { try { ch.postMessage({ type: 'bye', to: id }); } catch (e) { /* */ } });
+      links.clear(); ch.close();
+    },
+  };
+}
+
+function joinLocal(code, cb) {
+  if (typeof BroadcastChannel === 'undefined') { cb.onError("This browser can't run practice mode."); return { close() {} }; }
+  const ch = new BroadcastChannel('fbj-local-' + code);
+  const me = 'c' + rid();
+  let done = false, closed = false;
+  const link = makeLink('l-' + me);
+  link.send = (o) => { if (!closed) ch.postMessage({ type: 'msg', to: 'host', from: me, data: clone(o) }); };
+  link.close = () => { if (closed) return; closed = true; ch.postMessage({ type: 'bye', to: 'host', from: me }); ch.close(); link._fireClose(); };
+  ch.onmessage = (ev) => {
+    const m = ev.data;
+    if (!m || m.to !== me) return;
+    if (m.type === 'hello-ack' && !done) { done = true; clearTimeout(timer); cb.onOpen(link); }
+    else if (m.type === 'msg') link._deliver(m.data);
+    else if (m.type === 'bye') { closed = true; try { ch.close(); } catch (e) { /* */ } link._fireClose(); }
+  };
+  const timer = setTimeout(() => {
+    if (done) return; done = true; closed = true; ch.close();
+    cb.onError('No table with that code is open in another tab of this browser.');
+  }, 2500);
+  ch.postMessage({ type: 'hello', to: 'host', from: me });
+  return { close() { clearTimeout(timer); if (!closed) { closed = true; try { ch.close(); } catch (e) { /* */ } } } };
+}
+
+const Net = {
+  host: (local, code, cb) => (local ? hostLocal : hostOnline)(code, cb),
+  join: (local, code, cb) => (local ? joinLocal : joinOnline)(code, cb),
+};
+
+/* ======== Interface (ui.js) ======== */
+/* ==========================================================================
+   Interface and glue.  The host's page creates a Table and talks to it like
+   any other player would (connection id "host"); everyone else talks to it
+   through a link.  All rendering below works from the snapshot the table
+   sends, so the host and the guests see exactly the same thing.
+   ========================================================================== */
+
+const FAST = /[?&]fast=1/.test(location.search);
+const $ = (id) => document.getElementById(id);
+const clamp = (lo, hi, v) => Math.min(hi, Math.max(lo, v));
+const fmt = (n) => { n = Number(n) || 0; return Number.isInteger(n) ? n.toLocaleString('en-US') : n.toFixed(2); };
+const sgn = (n) => (n > 0 ? '+' : n < 0 ? '\u2212' : '') + fmt(Math.abs(n));
+const mmss = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+
+function el(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  if (props) for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k === 'style') e.style.cssText = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat()) {
+    if (kid == null || kid === false) continue;
+    e.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  return e;
+}
+function store(area, key, val) {
+  try { const s = window[area]; if (val === undefined) return s.getItem(key); s.setItem(key, val); } catch (e) { /* storage blocked */ }
+  return null;
+}
+function randHex(n) {
+  const a = new Uint8Array(n);
+  if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(a); else for (let i = 0; i < n; i++) a[i] = Math.floor(Math.random() * 256);
+  return Array.from(a, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+function getToken() { let t = store('sessionStorage', 'fbj-token'); if (!t) { t = randHex(12); store('sessionStorage', 'fbj-token', t); } return t; }
+function makeCode() {
+  const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', a = new Uint8Array(5);
+  if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(a); else for (let i = 0; i < 5; i++) a[i] = Math.floor(Math.random() * 256);
+  return Array.from(a, (b) => A[b % A.length]).join('');
+}
+function toast(text, ms = 4200) {
+  const t = el('div', { class: 'toast', role: 'status' }, text);
+  $('toasts').append(t);
+  setTimeout(() => t.remove(), ms);
+}
+
+const RANK_NAMES = { A: 'Ace', J: 'Jack', Q: 'Queen', K: 'King' };
+const SUIT_NAMES = { '♠': 'spades', '♥': 'hearts', '♦': 'diamonds', '♣': 'clubs' };
+
+/* ---- application state ---------------------------------------------------- */
+const App = {
+  role: null, local: false, code: '', name: '', you: -1, st: null, stamp: 0,
+  table: null, netHost: null, net: null, link: null, links: new Map(),
+  seen: new Set(), seenRound: -1, leaving: false, lost: false, welcomeTimer: null,
+};
+
+/* ==========================================================================
+   Starting, joining, leaving
+   ========================================================================== */
+function landingError(msg) { $('landingError').textContent = msg || ''; }
+function busy(on) { document.querySelectorAll('#hostForm button, #joinForm button').forEach((b) => { b.disabled = on; }); }
+
+function showGame() {
+  $('landing').classList.add('hidden');
+  $('game').classList.remove('hidden');
+  $('codeText').textContent = App.code;
+  $('hostSettings').classList.toggle('hidden', App.role !== 'host');
+  $('addBot').classList.toggle('hidden', App.role !== 'host');
+  setNet('ok');
+}
+function showLanding() {
+  $('game').classList.add('hidden');
+  $('landing').classList.remove('hidden');
+  $('lostBanner').classList.add('hidden');
+  busy(false);
+}
+function setNet(kind) {
+  const map = { ok: ['dot', 'Connected'], warn: ['dot warn', 'Connecting'], bad: ['dot bad', 'Disconnected'] };
+  $('netDot').className = map[kind][0]; $('netText').textContent = map[kind][1];
+}
+
+function startHost(ev) {
+  ev.preventDefault();
+  landingError('');
+  const name = cleanName($('hostName').value);
+  if (!name) { landingError('Enter your name to host.'); return; }
+  store('localStorage', 'fbj-name', name);
+  const settings = {
+    seats: parseInt($('hostSeats').value, 10), bankroll: parseInt($('hostBank').value, 10) || 1000,
+    sameBet: document.querySelector('input[name="betMode"]:checked').value === 'same',
+  };
+  App.role = 'host'; App.local = $('localMode').checked; App.name = name; App.leaving = false;
+  busy(true);
+  const attempt = (n) => {
+    const code = makeCode();
+    App.netHost = Net.host(App.local, code, {
+      onReady() { beginHosting(code, settings); },
+      onTaken() { if (n < 6) attempt(n + 1); else { landingError("Couldn't find a free table code. Try again."); busy(false); } },
+      onLink(link) { acceptLink(link); },
+      onError(msg, fatal) { if (fatal) { landingError(msg); busy(false); App.role = null; } else toast(msg); },
+    });
+  };
+  attempt(0);
+}
+
+function beginHosting(code, settings) {
+  App.code = code;
+  const io = {
+    fast: FAST,
+    send(id, msg) {
+      if (id === HOST_ID) { try { onMsg(JSON.parse(JSON.stringify(msg))); } catch (e) { console.error(e); } return; }
+      const l = App.links.get(id); if (l) l.send(msg);
+    },
+    close(id) { const l = App.links.get(id); App.links.delete(id); if (l) l.close(); },
+    now: () => Date.now(),
+    after: (ms, fn) => setTimeout(fn, ms),
+    cancel: (h) => clearTimeout(h),
+  };
+  App.table = new Table(settings, io);
+  App.table.handleMessage(HOST_ID, { t: 'join', v: PROTOCOL, name: App.name, token: getToken() });
+}
+
+function acceptLink(link) {
+  const id = link.id;
+  App.links.set(id, link);
+  let count = 0, windowStart = Date.now();
+  link.on((m) => {
+    const now = Date.now();
+    if (now - windowStart > 2000) { windowStart = now; count = 0; }
+    if (++count > 60) { App.table.io.close(id); return; }              // flooding: hang up
+    if (App.table) App.table.handleMessage(id, m);
+  }, () => { App.links.delete(id); if (App.table) App.table.handleClose(id); });
+}
+
+function startJoin(ev) {
+  ev.preventDefault();
+  landingError('');
+  const code = $('joinCode').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const name = cleanName($('joinName').value);
+  if (code.length !== 5) { landingError('A table code has 5 letters and numbers.'); return; }
+  if (!name) { landingError('Enter your name to join.'); return; }
+  store('localStorage', 'fbj-name', name);
+  App.role = 'client'; App.local = $('localMode').checked; App.code = code; App.name = name; App.leaving = false;
+  connectClient(false);
+}
+
+function connectClient(isRetry) {
+  busy(true);
+  if (App.net) { App.net.close(); App.net = null; }
+  App.net = Net.join(App.local, App.code, {
+    onOpen(link) {
+      App.link = link;
+      link.on(onMsg, onLinkClosed);
+      link.send({ t: 'join', v: PROTOCOL, name: App.name, token: getToken() });
+      clearTimeout(App.welcomeTimer);
+      App.welcomeTimer = setTimeout(() => {
+        if (!App.st) { link.close(); failJoin('The table did not answer. Check the code and try again.', isRetry); }
+      }, 10000);
+    },
+    onError(msg) { failJoin(msg, isRetry); },
+  });
+}
+function failJoin(msg, isRetry) {
+  busy(false);
+  if (isRetry) { toast(msg); $('lostBanner').classList.remove('hidden'); setNet('bad'); }
+  else { landingError(msg); App.role = null; }
+}
+function onLinkClosed() {
+  if (App.leaving) return;
+  App.lost = true;
+  setNet('bad');
+  $('lostBanner').classList.remove('hidden');
+}
+
+function leaveTable(message) {
+  App.leaving = true;
+  clearTimeout(App.welcomeTimer);
+  if (App.role === 'host') {
+    try { if (App.table) App.table.close(); } catch (e) { /* */ }
+    if (App.netHost) App.netHost.close();
+    App.links.forEach((l) => { try { l.close(); } catch (e) { /* */ } });
+    App.links.clear();
+  } else {
+    const l = App.link;
+    try { if (l) l.send({ t: 'leave' }); } catch (e) { /* */ }
+    setTimeout(() => { try { if (l) l.close(); } catch (e) { /* */ } }, 60);
+    if (App.net) App.net.close();
+  }
+  Object.assign(App, { role: null, st: null, you: -1, table: null, netHost: null, net: null, link: null, lost: false });
+  $('log').replaceChildren();
+  showLanding();
+  landingError(message || '');
+}
+
+/* ==========================================================================
+   Messages from the table
+   ========================================================================== */
+function send(msg) {
+  if (App.role === 'host') { if (App.table) App.table.handleMessage(HOST_ID, msg); }
+  else if (App.link) App.link.send(msg);
+}
+
+function onMsg(m) {
+  if (!m || typeof m !== 'object') return;
+  switch (m.t) {
+    case 'welcome':
+      clearTimeout(App.welcomeTimer);
+      App.you = m.you; App.st = m.state; App.stamp = performance.now(); App.lost = false;
+      $('log').replaceChildren();
+      (m.log || []).forEach(addLog);
+      busy(false);
+      showGame();
+      $('lostBanner').classList.add('hidden');
+      render();
+      break;
+    case 'state': App.you = m.you; App.st = m.s; App.stamp = performance.now(); render(); break;
+    case 'log': addLog(m); break;
+    case 'chat': addLog({ kind: 'chat', name: m.name, text: m.text }); break;
+    case 'error':
+      if (!App.st) { failJoin(m.text, false); busy(false); } else toast(m.text);
+      break;
+    case 'kicked': leaveTable('The host removed you from the table.'); break;
+    case 'closed': leaveTable('The host closed the table.'); break;
+    default: break;
+  }
+}
+
+function addLog(line) {
+  const box = $('log');
+  const near = box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
+  let p;
+  if (line.kind === 'chat') p = el('p', { class: 'chat' }, el('b', null, line.name + ': '), line.text);
+  else p = el('p', { class: line.kind === 'sys' ? 'sys' : '' }, line.text);
+  box.append(p);
+  while (box.children.length > 200) box.firstChild.remove();
+  if (near) box.scrollTop = box.scrollHeight;
+}
+
+/* ==========================================================================
+   Rendering
+   ========================================================================== */
+function cardEl(str, key) {
+  let fresh = false;
+  if (!App.seen.has(key)) { App.seen.add(key); fresh = true; }
+  if (str == null) return el('div', { class: 'card back' + (fresh ? ' fresh' : ''), role: 'img', 'aria-label': 'Face-down card' });
+  const rank = str.slice(0, -1), suit = str.slice(-1);
+  const red = suit === '♥' || suit === '♦';
+  return el('div', { class: 'card' + (red ? ' red' : '') + (fresh ? ' fresh' : ''), role: 'img', 'aria-label': `${RANK_NAMES[rank] || rank} of ${SUIT_NAMES[suit]}` },
+    el('div', { class: 'cor tl' }, el('span', null, rank), el('i', null, suit)),
+    el('div', { class: 'pip' }, suit),
+    el('div', { class: 'cor br' }, el('span', null, rank), el('i', null, suit)));
+}
+
+function renderDealer(st) {
+  const z = $('dealerZone');
+  z.replaceChildren(el('div', { class: 'dealer-name' }, 'Dealer'));
+  const cards = st.dealer.cards;
+  if (!cards.length) { z.append(el('div', { class: 'dealer-total' }, 'Waiting for the first deal')); return; }
+  const wrap = el('div', { class: 'cards' + (cards.length > 5 ? ' many' : '') });
+  cards.forEach((c, i) => wrap.append(cardEl(c, `${st.round}|d|${i}|${c}`)));
+  z.append(wrap);
+  let text;
+  if (st.dealer.hidden) text = `Showing ${st.dealer.up === 11 ? 'an Ace' : st.dealer.up}`;
+  else {
+    const t = st.dealer.total;
+    text = `Dealer has ${t}` + (t > 22 ? ', bust' : t === 22 ? ': every live hand pushes' : '');
+  }
+  z.append(el('div', { class: 'dealer-total' }, text));
+}
+
+function handEl(st, h, hi) {
+  const cards = el('div', { class: 'cards' + (h.cards.length > 5 ? ' many' : '') });
+  h.cards.forEach((c, ci) => cards.append(cardEl(c, `${st.round}|${h.seat}|${hi}|${ci}|${c}`)));
+  for (let k = 0; k < h.coins; k++) {
+    const key = `${st.round}|coin|${h.seat}|${hi}|${k}`;
+    const fresh = !App.seen.has(key); App.seen.add(key);
+    cards.append(el('div', { class: 'coin' + (fresh ? ' fresh' : ''), style: `--i:${k}`, title: 'Free bet used', role: 'img', 'aria-label': 'Free bet coin' }, '$'));
+  }
+  const total = `${h.total}${h.soft && h.total <= 21 ? ' soft' : ''}${h.total > 21 ? ' bust' : ''}`;
+  const net = h.outcome ? el('div', { class: 'out-r ' + (h.net > 0 ? 'pos' : h.net < 0 ? 'neg' : '') }, `${h.outcome} ${h.net ? sgn(h.net) : ''}`.trim()) : null;
+  const wrap = el('div', { class: 'hand' + (st.current === hi ? ' active' : ''), 'data-cards': h.cards.length },
+    cards,
+    el('div', { class: 'hv' }, total),
+    el('div', { class: 'hi' }, `Risk ${fmt(h.risk)}, wins ${fmt(h.wager)}`),
+    h.tags.length ? el('div', { class: h.coins ? 'freetag' : 'hi' }, h.tags.join(', ')) : null,
+    net);
+  return wrap;
+}
+
+function seatEl(st, s, i) {
+  const ghost = !s && st.ghosts && st.ghosts[i];
+  if (ghost && st.hands.some((h) => h.seat === i)) {            // someone just left: keep their finished hands on screen
+    s = { kind: 'human', name: ghost.name, connected: false, left: true, ready: false, bankroll: ghost.bankroll };
+  }
+  if (!s) {
+    return el('div', { class: 'seat empty' }, el('div', null, 'Open seat'),
+      el('div', { class: 'fine', style: 'margin:4px 0 0' }, App.role === 'host' ? 'Share the invite link, or add a computer player.' : 'Waiting for a player.'));
+  }
+  const active = st.activeSeats.includes(i);
+  const inRound = st.phase !== 'betting';
+  const mine = i === App.you;
+  const myHands = st.hands.map((h, hi) => ({ h, hi })).filter((x) => x.h.seat === i);
+  const cls = 'seat' + (mine ? ' you' : '') + (st.turn && st.turn.seat === i ? ' turn' : '') + (!s.connected && s.kind === 'human' ? ' out' : '');
+  const head = el('div', { class: 'seat-head' },
+    el('span', { class: 'seat-name' }, s.name),
+    mine ? el('span', { class: 'tag you' }, 'You') : null,
+    s.kind === 'bot' ? el('span', { class: 'tag' }, 'Computer') : null,
+    s.left ? el('span', { class: 'tag off' }, 'Left') : (!s.connected && s.kind === 'human' ? el('span', { class: 'tag off' }, 'Away') : null),
+    !inRound && s.ready && s.kind === 'human' ? el('span', { class: 'tag ready' }, 'Ready') : null);
+  const delta = st.hasResult && !inRound && active ? st.lastNets[i] : null;
+  const bank = el('div', { class: 'bank' }, `Chips ${fmt(s.bankroll)} `,
+    delta != null ? el('span', { class: delta > 0 ? 'pos' : delta < 0 ? 'neg' : '' }, `(${delta ? sgn(delta) : 'even'})`) : null);
+  const pog = active && st.pogs[i] > 0
+    ? el('div', { class: 'pogline' }, `Pot of Gold ${fmt(st.pogs[i])}, free bets ${st.markers[i]}`, st.hasResult && !inRound ? `, ${sgn(st.pogNets[i])}` : '')
+    : null;
+  let body;
+  if (myHands.length) body = el('div', { class: 'hands' }, myHands.map((x) => handEl(st, x.h, x.hi)));
+  else {
+    let msg = '';
+    if (!inRound && !st.hasResult) msg = s.ready ? 'Ready to play' : 'Placing bets';
+    else if (!inRound) msg = 'Sat out last round';
+    else msg = 'Joins next round';
+    body = el('div', { class: 'waitmsg' }, msg);
+  }
+  return el('div', { class: cls }, head, bank, pog, body);
+}
+
+function renderSeats(st) {
+  if (App.seenRound !== st.round) { App.seen.clear(); App.seenRound = st.round; }
+  $('seats').replaceChildren(...st.seats.map((s, i) => seatEl(st, s, i)));
+}
+
+function fit() {
+  const felt = $('felt');
+  const g = clamp(0.55, 1.35, Math.min(felt.clientWidth / 980, window.innerHeight / 820));
+  $('dealerZone').style.setProperty('--s', g);
+  document.querySelectorAll('.seat').forEach((seat) => {
+    const hands = seat.querySelectorAll('.hand');
+    if (!hands.length) return;
+    let need = 0;
+    hands.forEach((h) => { const c = +h.dataset.cards; need += 72 + (c > 5 ? 18 : 28) * (c - 1); });
+    need += (hands.length - 1) * 14;
+    const avail = seat.clientWidth - 24;
+    seat.style.setProperty('--s', clamp(0.42, g, avail / need));
+  });
+}
+
+function show(id, on) { $(id).classList.toggle('hidden', !on); }
+
+function waitingFor(st) {
+  return st.seats.map((s, i) => ({ s, i })).filter((x) => x.s && x.s.kind === 'human' && x.s.connected && x.s.canAfford && !x.s.ready).map((x) => x.s.name);
+}
+
+function renderControls(st) {
+  const you = App.you, me = you >= 0 ? st.seats[you] : null;
+  const host = App.role === 'host';
+  const pending = st.phase === 'insurance' && me && st.insurancePending.includes(you);
+  const myTurn = st.phase === 'player' && st.turn && st.turn.seat === you;
+  show('pBet', st.phase === 'betting' && !!me);
+  show('pInsure', !!pending);
+  show('pAct', !!myTurn);
+  show('pWait', !(st.phase === 'betting' && me) && !pending && !myTurn);
+  $('sitBtn').classList.toggle('hidden', !(you < 0 && st.seats.some((s) => !s)));
+
+  if (st.phase === 'betting' && me) {
+    const same = st.set.sameBet, editable = same ? host : true;
+    const bet = same ? st.set.tableBet : me.bet, pog = same ? st.set.tablePog : me.pog;
+    for (const [id, v] of [['betInput', bet], ['pogInput', pog]]) {
+      const inp = $(id);
+      if (document.activeElement !== inp) inp.value = v;
+      inp.disabled = !editable;
+    }
+    document.querySelectorAll('#pBet .chip').forEach((b) => { b.disabled = !editable; });
+    $('betLabel').textContent = same ? (host ? 'Bet per player (everyone plays this)' : 'Bet per player (set by the host)') : 'Your bet';
+    $('betSummary').textContent = `Stake this round: ${fmt(bet + pog)}${pog ? ` (${fmt(bet)} bet + ${fmt(pog)} Pot of Gold)` : ''}. You have ${fmt(me.bankroll)} chips.`;
+    $('readyBtn').textContent = me.ready ? 'Ready (tap to cancel)' : 'Ready';
+    $('readyBtn').disabled = !me.ready && !me.canAfford;
+    $('rebuyBtn').classList.toggle('hidden', me.canAfford);
+    $('dealBtn').classList.toggle('hidden', !(host && st.seats.some((s) => s && s.ready && s.kind === 'human')));
+    $('autoReady').checked = !!me.auto;
+  }
+  if (pending) {
+    $('insureText').textContent = `The dealer shows an Ace. Insure your hand for ${fmt(st.insuranceCost[you])}? It pays 2:1 if the dealer has blackjack.`;
+  }
+  if (myTurn) {
+    const opts = st.turn.opts;
+    document.querySelectorAll('#pAct .act-btn').forEach((b) => {
+      const k = b.dataset.act, has = k in opts;
+      b.disabled = !has;
+      b.classList.toggle('free', has && opts[k].startsWith('FREE'));
+      const label = { h: 'Hit', s: 'Stand', d: 'Double', p: 'Split' }[k];
+      b.firstChild.textContent = has ? opts[k] : label;
+    });
+  }
+  statusLines(st);
+}
+
+function statusLines(st) {
+  const you = App.you, me = you >= 0 ? st.seats[you] : null;
+  const age = performance.now() - App.stamp;
+  const timer = st.timer ? mmss(st.timer.ms - age) : null;
+  const names = st.seats;
+  if (st.phase === 'betting') {
+    const parts = [];
+    if (st.hasResult && st.activeSeats.includes(you)) {
+      const n = st.lastNets[you];
+      parts.push(n > 0 ? `You won ${fmt(n)} last round.` : n < 0 ? `You lost ${fmt(-n)} last round.` : 'You broke even last round.');
+    }
+    if (st.dealIn != null) parts.push(`Next round starts in ${mmss(st.dealIn - age)}${waitingFor(st).length ? `. Waiting for ${waitingFor(st).join(', ')}.` : '.'}`);
+    else if (!st.seats.some((s) => s && s.ready && s.kind === 'human')) parts.push('Press Ready when you are set. The round starts when everyone is ready.');
+    $('betStatus').textContent = parts.join(' ');
+  }
+  if (st.phase === 'insurance') {
+    const left = st.insurancePending.filter((i) => i !== you).map((i) => names[i].name);
+    $('insureStatus').textContent = (timer ? `Decide within ${timer}. ` : '') + (left.length ? `Still deciding: ${left.join(', ')}.` : '');
+    if (!(me && st.insurancePending.includes(you))) {
+      $('waitText').textContent = `Insurance: waiting for ${st.insurancePending.map((i) => names[i].name).join(', ')}${timer ? ` (${timer})` : ''}.`;
+    }
+  }
+  if (st.phase === 'player' && st.turn) {
+    const who = names[st.turn.seat];
+    if (st.turn.seat === you) {
+      const mine = st.hands.filter((h) => h.seat === you), idx = mine.indexOf(st.hands[st.current]);
+      $('actStatus').textContent = `Your turn${mine.length > 1 ? `, hand ${idx + 1} of ${mine.length}` : ''}${timer ? `. ${timer} left.` : '.'}`;
+    } else $('waitText').textContent = `Waiting for ${who ? who.name : 'a player'} to play${timer ? ` (${timer})` : ''}.`;
+  }
+  if (st.phase === 'betting' && !me) {
+    $('waitText').textContent = st.hasResult ? 'Round over. You are watching.' : 'You are watching. Sit down to join the next round.';
+  }
+}
+
+function renderRail(st) {
+  // Pot of Gold table
+  const hits = {};
+  st.activeSeats.forEach((i) => {
+    if (st.pogs[i] > 0 && st.markers[i] > 0) { const k = Math.min(st.markers[i], 7); (hits[k] = hits[k] || []).push(st.seats[i] ? st.seats[i].name : ''); }
+  });
+  const pays = { 1: 3, 2: 10, 3: 30, 4: 60, 5: 100, 6: 300, 7: 1000 };
+  const rows = [];
+  for (let k = 1; k <= 7; k++) {
+    const cls = hits[k] ? 'hit' : '';
+    rows.push(el('div', { class: cls }, `${k} free bet${k > 1 ? 's' : ''}${hits[k] ? ': ' + hits[k].join(', ') : ''}`), el('div', { class: cls }, `${pays[k]}:1`));
+  }
+  $('payRows').replaceChildren(...rows);
+  const live = st.activeSeats.filter((i) => st.seats[i]).map((i) => `${st.seats[i].name} ${st.markers[i]}`);
+  $('markers').textContent = live.length ? `Free bets used this round: ${live.join(', ')}.` : 'Free bets used by each player count toward the side bet.';
+
+  // Players
+  const host = App.role === 'host';
+  $('players').replaceChildren(...st.seats.map((s, i) => {
+    if (!s) return el('li', null, el('span', { class: 'who fine', style: 'margin:0' }, 'Open seat'));
+    const status = s.kind === 'bot' ? 'Computer' : s.left ? 'Left' : !s.connected ? 'Away' : s.ready ? 'Ready' : '';
+    const rm = host && st.phase === 'betting' && !(i === 0) && s.kind
+      ? el('button', { class: 'btn small quiet', type: 'button', 'aria-label': `Remove ${s.name}`, onclick: () => send({ t: 'removeSeat', seat: i }) }, 'Remove') : null;
+    return el('li', null,
+      el('span', { class: 'who' }, el('b', null, s.name), i === App.you ? ' (you)' : '', ` ${fmt(s.bankroll)}`, status ? el('span', { class: 'fine', style: 'margin:0 0 0 6px' }, status) : null),
+      rm);
+  }));
+  $('addBot').disabled = !(host && st.phase === 'betting' && st.seats.some((s) => !s));
+
+  // Host settings
+  if (host) {
+    const lock = st.phase !== 'betting';
+    const set = (id, v) => { const i = $(id); if (document.activeElement !== i) { if (i.type === 'checkbox') i.checked = !!v; else i.value = v; } i.disabled = lock; };
+    set('setSame', st.set.sameBet); set('setH17', st.set.h17); set('setTurn', st.set.turnSeconds); set('setReady', st.set.readySeconds);
+  }
+}
+
+function render() {
+  const st = App.st;
+  if (!st) return;
+  renderDealer(st);
+  renderSeats(st);
+  renderControls(st);
+  renderRail(st);
+  fit();
+}
+
+/* ==========================================================================
+   Wiring
+   ========================================================================== */
+function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
+
+function sendBets() {
+  const st = App.st; if (!st) return;
+  const bet = parseInt($('betInput').value, 10), pog = parseInt($('pogInput').value, 10) || 0;
+  if (!(bet >= 1)) return;
+  if (st.set.sameBet) send({ t: 'table', bet, pog }); else send({ t: 'bet', bet, pog });
+}
+const sendBetsSoon = debounce(sendBets, 350);
+
+function inviteUrl() {
+  const u = new URL(location.href);
+  u.search = ''; u.hash = '';
+  u.searchParams.set('join', App.code);
+  if (App.local) u.searchParams.set('local', '1');
+  return u.toString();
+}
+
+function init() {
+  $('hostForm').addEventListener('submit', startHost);
+  $('joinForm').addEventListener('submit', startJoin);
+  $('leaveBtn').addEventListener('click', () => {
+    if (App.role === 'host' && !confirm('Closing the table disconnects everyone. Close it?')) return;
+    leaveTable('');
+  });
+  $('copyLink').addEventListener('click', () => {
+    const url = inviteUrl();
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(() => toast('Invite link copied.'), () => window.prompt('Copy this invite link:', url));
+    else window.prompt('Copy this invite link:', url);
+  });
+  $('reconnectBtn').addEventListener('click', () => { $('lostBanner').classList.add('hidden'); setNet('warn'); App.st = App.st; connectClient(true); });
+
+  // betting
+  $('betInput').addEventListener('input', sendBetsSoon);
+  $('pogInput').addEventListener('input', sendBetsSoon);
+  $('betChips').addEventListener('click', (e) => { const b = e.target.closest('[data-add]'); if (!b) return; $('betInput').value = (parseInt($('betInput').value, 10) || 0) + +b.dataset.add; sendBets(); });
+  $('pogChips').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    $('pogInput').value = b.dataset.pogOff ? 0 : (parseInt($('pogInput').value, 10) || 0) + +b.dataset.add; sendBets();
+  });
+  $('readyBtn').addEventListener('click', () => { sendBets(); send({ t: 'ready', on: !(App.st && App.st.seats[App.you] && App.st.seats[App.you].ready) }); });
+  $('rebuyBtn').addEventListener('click', () => send({ t: 'rebuy' }));
+  $('dealBtn').addEventListener('click', () => send({ t: 'deal' }));
+  $('autoReady').addEventListener('change', (e) => send({ t: 'auto', on: e.target.checked }));
+  $('sitBtn').addEventListener('click', () => send({ t: 'sit' }));
+  $('addBot').addEventListener('click', () => send({ t: 'addBot' }));
+
+  // playing
+  document.querySelectorAll('#pAct .act-btn').forEach((b) => b.addEventListener('click', () => send({ t: 'act', a: b.dataset.act })));
+  $('insYes').addEventListener('click', () => send({ t: 'insure', take: true }));
+  $('insNo').addEventListener('click', () => send({ t: 'insure', take: false }));
+
+  // host settings
+  $('setSame').addEventListener('change', (e) => send({ t: 'settings', sameBet: e.target.checked }));
+  $('setH17').addEventListener('change', (e) => send({ t: 'settings', h17: e.target.checked }));
+  $('setTurn').addEventListener('change', (e) => send({ t: 'settings', turnSeconds: e.target.value }));
+  $('setReady').addEventListener('change', (e) => send({ t: 'settings', readySeconds: e.target.value }));
+
+  // chat
+  $('chatForm').addEventListener('submit', (e) => { e.preventDefault(); const v = $('chatInput').value.trim(); if (v) send({ t: 'chat', text: v }); $('chatInput').value = ''; });
+
+  // keyboard shortcuts
+  document.addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || !App.st) return;
+    const k = e.key.toLowerCase();
+    const st = App.st;
+    if (st.phase === 'player' && 'hsdp'.includes(k) && k.length === 1) {
+      const b = document.querySelector(`#pAct .act-btn[data-act="${k}"]`);
+      if (b && !$('pAct').classList.contains('hidden') && !b.disabled) b.click();
+    } else if (st.phase === 'insurance' && (k === 'y' || k === 'n') && !$('pInsure').classList.contains('hidden')) {
+      (k === 'y' ? $('insYes') : $('insNo')).click();
+    } else if (st.phase === 'betting' && k === 'enter' && !$('pBet').classList.contains('hidden') && document.activeElement.tagName !== 'BUTTON') {
+      if (!$('readyBtn').disabled) $('readyBtn').click();
+    }
+  });
+
+  window.addEventListener('resize', () => { if (App.st) fit(); });
+  if (window.ResizeObserver) new ResizeObserver(() => { if (App.st) fit(); }).observe($('felt'));
+  window.addEventListener('pagehide', () => {
+    try {
+      if (App.role === 'host') { if (App.table) App.table.close(); if (App.netHost) App.netHost.close(); }
+      else { App.leaving = true; if (App.link) App.link.close(); }
+    } catch (e) { /* page is closing */ }
+  });
+  setInterval(() => { if (App.st && !$('game').classList.contains('hidden')) statusLines(App.st); }, 500);
+
+  // prefill from the invite link and from last time
+  const q = new URLSearchParams(location.search);
+  const saved = store('localStorage', 'fbj-name') || '';
+  $('hostName').value = saved; $('joinName').value = saved;
+  if (q.get('local') === '1') $('localMode').checked = true;
+  if (q.get('join')) {
+    $('joinCode').value = q.get('join').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+    ($('joinName').value ? $('joinName') : $('joinName')).focus();
+  }
+}
+
+init();
+window.__fbj = { App, Engine, Table, Net, send };       // handy in the browser console and for tests
+
+</script>
+</body>
+</html>
