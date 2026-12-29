@@ -854,7 +854,7 @@ class Table {
       turnSeconds: 45, readySeconds: 60, insuranceSeconds: 15,
     }, settings || {});
     this.set = {
-      seats: clampInt(s.seats, 2, 5, 3),
+      seats: clampInt(s.seats, 2, 7, 3),
       bankroll: clampInt(s.bankroll, 10, 1000000, 1000),
       sameBet: !!s.sameBet,
       tableBet: clampInt(s.tableBet, 1, 100000, 10),
